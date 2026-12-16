@@ -15,7 +15,7 @@ failures=0
 fail() { printf 'FAIL %s\n' "$*"; failures=$((failures + 1)); }
 rel() { printf '%s' "${1#"$here/"}"; }
 
-documents=("$here/README.md" "$here/CLAUDE.md" "$rules_dir/"*.md "$skills_dir/"*/SKILL.md)
+documents=("$here/README.md" "$here/CLAUDE.md" "$rules_dir/"*.md "$skills_dir/"*/SKILL.md "$here/.claude/skills/"*/SKILL.md)
 
 # Prints the lines between the opening and closing `---`, or nothing when there is no frontmatter.
 frontmatter() {
