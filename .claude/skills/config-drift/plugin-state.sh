@@ -7,7 +7,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 dest="${CLAUDE_HOME:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}}"
 # Claude Code keeps .claude.json in $HOME for an unconfigured ~/.claude and inside the
 # directory otherwise (seen on 2.1.347).
-if [[ -z "${CLAUDE_CONFIG_DIR:-}" && "$dest" -ef "$HOME/.claude" ]]; then
+# The string comparison covers a device where ~/.claude does not exist yet.
+if [[ -z "${CLAUDE_CONFIG_DIR:-}" ]] && [[ "$dest" == "$HOME/.claude" || "$dest" -ef "$HOME/.claude" ]]; then
   default_state="$HOME/.claude.json"
 else
   default_state="$dest/.claude.json"

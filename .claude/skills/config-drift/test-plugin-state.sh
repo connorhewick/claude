@@ -62,4 +62,8 @@ out="$(run)"
 expect $'same@mk\ttrue\ttrue\tfalse\ttrue\t-'
 if out="$(config_dir="$dest" run)"; then echo "FAIL accepted a missing state file"; exit 1; fi
 expect "$dest/.claude.json: not found"
+# no ~/.claude yet, as on a fresh device
+rm -rf "$dest"
+out="$(run)"
+expect $'same@mk\ttrue\t-\tfalse\ttrue\t-'
 echo "test-plugin-state: ok"

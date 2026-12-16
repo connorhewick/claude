@@ -10,9 +10,8 @@ allowed-tools: Bash(./install.sh --dry-run), Bash(./check.sh), Bash(./.claude/sk
 ---
 
 The device and the repo both change on their own. Report where they disagree, then let the user
-decide which side wins. Run every command from the repo root. The device directory is
-`${CLAUDE_HOME:-$HOME/.claude}`. If `CLAUDE_CONFIG_DIR` is set, set `CLAUDE_HOME` to it for
-every command.
+decide which side wins. Run every command from the repo root. The device directory is the
+`dest` that `install.sh` resolves.
 
 ## Collect
 
@@ -22,13 +21,14 @@ every command.
    edited and removed, settings keys, and rules and skills it does not own. If it exits with an
    error, show the error and stop.
 3. `./.claude/skills/config-drift/plugin-state.sh`. The dry run compares only the enabled list,
-   so it cannot show that a plugin the repo enables was declined or uninstalled here.
+   so it cannot show that a plugin the repo enables was declined or uninstalled here. If it exits
+   with an error, show the error and stop.
 4. For each file the dry run calls `edited`, `diff -ru` the repo source against the device copy;
    `source_of` in `install.sh` maps one to the other. To tell a stale copy from a device edit,
    take each file `diff` reports as differing, run `git hash-object <device file>` and then
-   `git log --all --oneline --find-object=<hash> -- <source path>`. Commits listed mean the
-   device holds a version from history; none, or a file only the device has, means it was
-   edited on the device and may be worth keeping.
+   `git log --all --oneline --find-object=<hash>`. Commits listed mean the device holds a
+   version from history, possibly under an older path. None, an empty file, or a file only the
+   device has, means it was edited on the device and may be worth keeping.
 
 ## Report
 
@@ -39,14 +39,15 @@ recommend Leave: it is believed to be managed by claude.ai (unverified).
 ## Decide
 
 Ask about each difference with AskUserQuestion, recommendation first, until every one has an
-answer. Offer only the choices that fit:
+answer. Offer only the choices that fit; a plugin gets at most Adopt, Push, Disable everywhere
+and Leave:
 
 | Choice | Meaning |
 |---|---|
-| Adopt | copy the device's version into the repo |
+| Adopt | make the repo match the device, removing the entry when the device has none |
 | Push | make this device match the repo |
 | Disable everywhere | plugins only: set the repo entry to `false` |
-| Remove from repo | delete the entry or file; each device loses it at its next install |
+| Remove from repo | files and settings keys: delete it; each device loses it at its next install |
 | Delete | remove an unowned rule or skill from this device |
 | Leave | change nothing |
 
@@ -60,6 +61,8 @@ settings keys on `check.sh`'s allowlist and never widen it to make one fit. `plu
 hold sensitive values: offer only Push or Leave for it, and never print or copy them. Show each
 `extraKnownMarketplaces` entry by name, since it can point at a private repo. Adopting
 `statusLine` keeps `command` as `statuslines/statusline.sh`, not the device's absolute path.
+Adopting a plugin `<name>@<marketplace>` also adopts that marketplace's
+`extraKnownMarketplaces` entry when the device declares one and the repo does not.
 Read single keys of `settings.json` with `jq`, never the whole file.
 
 1. Make the repo edits, then run `./check.sh`. Leave them uncommitted.
@@ -67,12 +70,17 @@ Read single keys of `settings.json` with `jq`, never the whole file.
    every item it will overwrite or remove, including each "Leave", and any branch or dirty state
    from Collect. Run `./install.sh` only after the user confirms that list.
 3. Push for a plugin's install state, after any install, naming each command and getting
-   confirmation: `claude plugin install <id>` when the repo enables it and it is not installed,
-   `claude plugin enable <id>` or `disable <id>` to match the repo's value for an installed one,
-   and `claude plugin uninstall <id>` when the repo does not list it. Installing clears a
-   `declinedPlugins` entry and uninstalling records one (seen on 2.1.347). These commands ignore
-   `CLAUDE_HOME`; when the device directory is not `~/.claude`, prefix them with
-   `CLAUDE_CONFIG_DIR="$CLAUDE_HOME"`.
+   confirmation:
+   - Repo enables it and it is not installed: `claude plugin install <id> --json`. If it reports
+     a `shownCommand`, show the user that command and, once they accept it, rerun with
+     `--accept-command <sha256>`. Never pass `-y`.
+   - Installed and the repo's value differs: `claude plugin enable -s user <id>` or
+     `claude plugin disable -s user <id>`.
+   - Repo does not list it: `claude plugin uninstall --keep-data <id>`.
+
+   Installing clears a `declinedPlugins` entry and uninstalling records one (seen on 2.1.347).
+   These commands ignore `CLAUDE_HOME`; when that points somewhere other than `~/.claude`,
+   prefix them with `CLAUDE_CONFIG_DIR="$CLAUDE_HOME"`.
 4. Before deleting from the device, show the path and get confirmation.
 5. Repeat the dry run and `plugin-state.sh`, report what still differs, and say that only a new
    session loads the change.
