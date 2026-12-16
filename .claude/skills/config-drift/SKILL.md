@@ -79,8 +79,8 @@ Read single keys of `settings.json` with `jq`, never the whole file.
    - Repo does not list it: `claude plugin uninstall --keep-data <id>`.
 
    Installing clears a `declinedPlugins` entry and uninstalling records one (seen on 2.1.347).
-   These commands ignore `CLAUDE_HOME`; when that points somewhere other than `~/.claude`,
-   prefix them with `CLAUDE_CONFIG_DIR="$CLAUDE_HOME"`.
+   These commands ignore `CLAUDE_HOME`; when that is a different directory from `~/.claude`,
+   not a symlink to it or its target, prefix them with `CLAUDE_CONFIG_DIR="$CLAUDE_HOME"`.
 4. Before deleting from the device, show the path and get confirmation.
 5. Repeat the dry run and `plugin-state.sh`, report what still differs, and say that only a new
    session loads the change.
