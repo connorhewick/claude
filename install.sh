@@ -18,7 +18,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-dest="${CLAUDE_HOME:-$HOME/.claude}"
+dest="${CLAUDE_HOME:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}}"
 manifest="$dest/.claude-config-manifest"
 # Lives beside the rules for editing, but installs as CLAUDE.md and never as a rule.
 global_source="$here/claude-rules/global-rules.md"

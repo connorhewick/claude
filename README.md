@@ -12,6 +12,8 @@ on macOS 26, preinstalled in the Claude Code cloud image, `brew install jq` else
 ./install.sh             # check, back up, install, prune, report
 ```
 
+It installs into `$CLAUDE_HOME`, else `$CLAUDE_CONFIG_DIR`, else `~/.claude`.
+
 `install.sh` copies `claude-rules/global-rules.md` to `~/.claude/CLAUDE.md`, the other rules to
 `~/.claude/rules/`, the skills to `~/.claude/skills/` and the status line to
 `~/.claude/statuslines/`, writes the keys in `claude-settings/settings.json` into
