@@ -6,7 +6,7 @@ description: >
   differs from the repo, what install.sh would change, whether the repo knows about their
   plugins, or wants to sync, reconcile or check drift before installing — even if they never
   say "drift".
-allowed-tools: Bash(./install.sh --dry-run), Bash(./check.sh), Bash(./.claude/skills/config-drift/plugin-state.sh), Bash(git fetch --quiet origin), Bash(git status -sb), Read, AskUserQuestion
+allowed-tools: Bash(./install.sh --dry-run), Bash(./check.sh), Bash(./.claude/skills/config-drift/plugin-state.sh), Bash(git fetch --quiet origin), Bash(git status -sb), AskUserQuestion
 ---
 
 The device and the repo both change on their own. Report where they disagree, then let the user
@@ -24,8 +24,8 @@ decide which side wins. Run every command from the repo root. The device directo
    so it cannot show that a plugin the repo enables was declined or uninstalled here.
 4. For each file the dry run calls `edited`, `diff -ru` the repo source against the device copy;
    `source_of` in `install.sh` maps one to the other. To tell a stale copy from a device edit,
-   run `git hash-object <device file>` and then `git log --oneline --find-object=<hash>`, one
-   file at a time. Commits listed mean the device holds an older version; none means it was
+   run `git hash-object <device file>` and then `git log --oneline --find-object=<hash> -- <source path>`,
+   one file at a time. Commits listed mean the device holds an older version; none means it was
    edited on the device and may be worth keeping.
 
 ## Report

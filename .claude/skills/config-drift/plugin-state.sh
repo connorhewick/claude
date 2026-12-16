@@ -5,9 +5,9 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 dest="${CLAUDE_HOME:-$HOME/.claude}"
-# Claude Code keeps .claude.json beside the default directory but inside any other one.
-if [[ "$dest" == "$HOME/.claude" ]]; then default_state="$HOME/.claude.json"; else default_state="$dest/.claude.json"; fi
-state="${CLAUDE_JSON:-$default_state}"
+# Claude Code keeps .claude.json inside a configured directory and in $HOME otherwise
+# (seen on 2.1.347).
+state="${CLAUDE_JSON:-${CLAUDE_HOME:-$HOME}/.claude.json}"
 
 # $1 file, $2 jq filter that yields nothing or errors on a wrong shape, $3 value when absent
 pick() {
