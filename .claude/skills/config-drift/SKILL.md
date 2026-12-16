@@ -11,7 +11,8 @@ allowed-tools: Bash(./install.sh --dry-run), Bash(./check.sh), Bash(./.claude/sk
 
 The device and the repo both change on their own. Report where they disagree, then let the user
 decide which side wins. Run every command from the repo root. The device directory is
-`${CLAUDE_HOME:-$HOME/.claude}`.
+`${CLAUDE_HOME:-$HOME/.claude}`. If `CLAUDE_CONFIG_DIR` is set, set `CLAUDE_HOME` to it for
+every command.
 
 ## Collect
 
@@ -24,8 +25,9 @@ decide which side wins. Run every command from the repo root. The device directo
    so it cannot show that a plugin the repo enables was declined or uninstalled here.
 4. For each file the dry run calls `edited`, `diff -ru` the repo source against the device copy;
    `source_of` in `install.sh` maps one to the other. To tell a stale copy from a device edit,
-   run `git hash-object <device file>` and then `git log --oneline --find-object=<hash> -- <source path>`,
-   one file at a time. Commits listed mean the device holds an older version; none means it was
+   take each file `diff` reports as differing, run `git hash-object <device file>` and then
+   `git log --all --oneline --find-object=<hash> -- <source path>`. Commits listed mean the
+   device holds a version from history; none, or a file only the device has, means it was
    edited on the device and may be worth keeping.
 
 ## Report
@@ -56,8 +58,9 @@ install, so say that when offering it.
 This repo is public, so before any repo edit show the user the exact text going in. Adopt only
 settings keys on `check.sh`'s allowlist and never widen it to make one fit. `pluginConfigs` can
 hold sensitive values: offer only Push or Leave for it, and never print or copy them. Show each
-`extraKnownMarketplaces` entry by name, since it can point at a private repo. Read single keys
-of `settings.json` with `jq`, never the whole file.
+`extraKnownMarketplaces` entry by name, since it can point at a private repo. Adopting
+`statusLine` keeps `command` as `statuslines/statusline.sh`, not the device's absolute path.
+Read single keys of `settings.json` with `jq`, never the whole file.
 
 1. Make the repo edits, then run `./check.sh`. Leave them uncommitted.
 2. If anything needs `./install.sh`, run the dry run again so the plan includes the edits. Show
@@ -68,7 +71,10 @@ of `settings.json` with `jq`, never the whole file.
    `claude plugin enable <id>` or `disable <id>` to match the repo's value for an installed one,
    and `claude plugin uninstall <id>` when the repo does not list it. Installing clears a
    `declinedPlugins` entry and uninstalling records one (seen on 2.1.347). These commands ignore
-   `CLAUDE_HOME`; when it is set, prefix them with `CLAUDE_CONFIG_DIR="$CLAUDE_HOME"`.
+   `CLAUDE_HOME`; when the device directory is not `~/.claude`, prefix them with
+   `CLAUDE_CONFIG_DIR="$CLAUDE_HOME"`.
 4. Before deleting from the device, show the path and get confirmation.
 5. Repeat the dry run and `plugin-state.sh`, report what still differs, and say that only a new
    session loads the change.
+
+After editing `plugin-state.sh`, run `./.claude/skills/config-drift/test-plugin-state.sh`.
