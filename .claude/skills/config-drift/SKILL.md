@@ -6,7 +6,7 @@ description: >
   differs from the repo, what install.sh would change, whether the repo knows about their
   plugins, or wants to sync, reconcile or check drift before installing — even if they never
   say "drift".
-allowed-tools: Bash(./install.sh --dry-run), Bash(./check.sh), Bash(./.claude/skills/config-drift/plugin-state.sh), Bash(git fetch *), Bash(git status *), Bash(git log *), Bash(git show *), Bash(diff *), Read, AskUserQuestion
+allowed-tools: Bash(./install.sh --dry-run), Bash(./check.sh), Bash(./.claude/skills/config-drift/plugin-state.sh), Bash(git fetch --quiet origin), Bash(git status -sb), Read, AskUserQuestion
 ---
 
 The device and the repo both change on their own. Report where they disagree, then let the user
@@ -18,15 +18,15 @@ decide which side wins. Run every command from the repo root. The device directo
 1. `git fetch --quiet origin` and `git status -sb`. A checkout that is behind, off the default
    branch or dirty changes what "the repo" means, so say which of these applies.
 2. `./install.sh --dry-run`. It is the report for everything the bundle owns: files added,
-   edited and removed, settings keys, and rules and skills it does not own. If `check.sh` fails
-   it reports nothing else; show the failure and stop.
+   edited and removed, settings keys, and rules and skills it does not own. If it exits with an
+   error, show the error and stop.
 3. `./.claude/skills/config-drift/plugin-state.sh`. The dry run compares only the enabled list,
    so it cannot show that a plugin the repo enables was declined or uninstalled here.
-4. For each file the dry run calls `edited`, `diff -ru` the repo source against the device copy.
-   Sources: `CLAUDE.md` is `claude-rules/global-rules.md`, `rules/` is `claude-rules/`,
-   `skills/` is `claude-skills/`, `statuslines/statusline.sh` is
-   `claude-settings/statusline.sh`. A device copy that matches an older commit of its source is
-   stale; anything else was edited on the device and may be worth keeping.
+4. For each file the dry run calls `edited`, `diff -ru` the repo source against the device copy;
+   `source_of` in `install.sh` maps one to the other. To tell a stale copy from a device edit,
+   run `git hash-object <device file>` and then `git log --oneline --find-object=<hash>`, one
+   file at a time. Commits listed mean the device holds an older version; none means it was
+   edited on the device and may be worth keeping.
 
 ## Report
 
@@ -36,15 +36,16 @@ recommend Leave: it is believed to be managed by claude.ai (unverified).
 
 ## Decide
 
-Ask about each difference with AskUserQuestion, recommendation first. Offer only the choices
-that fit:
+Ask about each difference with AskUserQuestion, recommendation first, until every one has an
+answer. Offer only the choices that fit:
 
 | Choice | Meaning |
 |---|---|
 | Adopt | copy the device's version into the repo |
-| Push | keep the repo's version; the next install applies it |
-| Drop | delete it from the repo; for a plugin, `false` turns it off on every device |
-| Delete | remove an unowned rule or skill from the device |
+| Push | make this device match the repo |
+| Disable everywhere | plugins only: set the repo entry to `false` |
+| Remove from repo | delete the entry or file; each device loses it at its next install |
+| Delete | remove an unowned rule or skill from this device |
 | Leave | change nothing |
 
 `install.sh` is all or nothing. "Leave" on anything the bundle owns lasts only until the next
@@ -52,11 +53,22 @@ install, so say that when offering it.
 
 ## Apply
 
+This repo is public, so before any repo edit show the user the exact text going in. Adopt only
+settings keys on `check.sh`'s allowlist and never widen it to make one fit. `pluginConfigs` can
+hold sensitive values: offer only Push or Leave for it, and never print or copy them. Show each
+`extraKnownMarketplaces` entry by name, since it can point at a private repo. Read single keys
+of `settings.json` with `jq`, never the whole file.
+
 1. Make the repo edits, then run `./check.sh`. Leave them uncommitted.
-2. This repo is public. Adopt only settings keys on `check.sh`'s allowlist, never widen the
-   allowlist to make one fit, and never print `pluginConfigs` values.
-3. Run `./install.sh` only after the user confirms it, having been told every item it will
-   overwrite or remove, including each "Leave". Before deleting from the device, show the path.
-4. After an install, repeat the dry run and `plugin-state.sh`, report what still differs, and say
-   that only a new session loads the change. Whether Claude Code reinstalls a declined plugin
-   that the settings enable is unverified, so report what you see.
+2. If anything needs `./install.sh`, run the dry run again so the plan includes the edits. Show
+   every item it will overwrite or remove, including each "Leave", and any branch or dirty state
+   from Collect. Run `./install.sh` only after the user confirms that list.
+3. Push for a plugin's install state, after any install, naming each command and getting
+   confirmation: `claude plugin install <id>` when the repo enables it and it is not installed,
+   `claude plugin enable <id>` or `disable <id>` to match the repo's value for an installed one,
+   and `claude plugin uninstall <id>` when the repo does not list it. Installing clears a
+   `declinedPlugins` entry and uninstalling records one (seen on 2.1.347). These commands ignore
+   `CLAUDE_HOME`; when it is set, prefix them with `CLAUDE_CONFIG_DIR="$CLAUDE_HOME"`.
+4. Before deleting from the device, show the path and get confirmation.
+5. Repeat the dry run and `plugin-state.sh`, report what still differs, and say that only a new
+   session loads the change.

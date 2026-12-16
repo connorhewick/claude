@@ -1,34 +1,49 @@
 #!/usr/bin/env bash
-# Print each plugin whose repo, device and install state disagree. Read-only; prints ids only.
+# Print each plugin whose repo, device and install state disagree. Read-only; prints plugin ids
+# and states, never option values or file contents, including when a file is malformed.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 dest="${CLAUDE_HOME:-$HOME/.claude}"
-state="${CLAUDE_JSON:-$HOME/.claude.json}"
+# Claude Code keeps .claude.json beside the default directory but inside any other one.
+if [[ "$dest" == "$HOME/.claude" ]]; then default_state="$HOME/.claude.json"; else default_state="$dest/.claude.json"; fi
+state="${CLAUDE_JSON:-$default_state}"
 
-# $1 file, $2 jq filter, $3 value when the file is absent
-pick() { if [[ -e "$1" ]]; then jq -c "$2" "$1"; else printf '%s' "$3"; fi; }
+# $1 file, $2 jq filter that yields nothing or errors on a wrong shape, $3 value when absent
+pick() {
+  if [[ ! -e "$1" ]]; then
+    printf '%s' "$3"
+  elif ! jq -ce "$2" "$1" 2>/dev/null; then
+    printf '%s: not the expected JSON shape\n' "$1" >&2
+    return 1
+  fi
+}
 
-repo="$(pick "$here/claude-settings/settings.json" '.enabledPlugins // {}' '{}')"
-device="$(pick "$dest/settings.json" '.enabledPlugins // {}' '{}')"
+repo="$(pick "$here/claude-settings/settings.json" '(.enabledPlugins // {}) | objects' '{}')"
+device="$(pick "$dest/settings.json" '(.enabledPlugins // {}) | objects' '{}')"
 installed="$(pick "$dest/plugins/installed_plugins.json" \
-  '[.plugins // {} | to_entries[] | select(any(.value[]; .scope == "user")) | .key]' '[]')"
-declined="$(pick "$state" '.declinedPlugins // []' '[]')"
+  '(.plugins // {}) | objects | [to_entries[] | select(any(.value[]; .scope == "user")) | .key]' '[]')"
+declined="$(pick "$state" '(.declinedPlugins // []) | arrays | map(strings)' '[]')"
 
 # A plugin is orphaned only when every cached version is; an update orphans just the old one.
 cache="$(for plugin in "$dest/plugins/cache/"*/*/; do
-  [[ -d "$plugin" ]] || continue
   plugin="${plugin%/}"
-  status=orphaned
+  status=
   for version in "$plugin/"*/; do
-    [[ -e "$version.orphaned_at" ]] || status=live
+    [[ -d "$version" ]] || continue
+    if [[ -e "$version.orphaned_at" ]]; then status=orphaned; else status=live; break; fi
   done
-  printf '%s@%s %s\n' "$(basename "$plugin")" "$(basename "$(dirname "$plugin")")" "$status"
-done | jq -Rnc '[inputs | split(" ") | {(.[0]): .[1]}] | add // {}')"
+  if [[ -n "$status" ]]; then
+    printf '%s@%s\t%s\n' "$(basename "$plugin")" "$(basename "$(dirname "$plugin")")" "$status"
+  fi
+done | jq -Rnc '[inputs | split("\t") | {(.[0]): .[1]}] | add // {}')"
 
 jq -rn --argjson repo "$repo" --argjson device "$device" --argjson installed "$installed" \
   --argjson declined "$declined" --argjson cache "$cache" '
-  def enabled($map; $id): if $map | has($id) then $map[$id] | tostring else "-" end;
+  def enabled($map; $id):
+    if $map | has($id) | not then "-"
+    elif $map[$id] | type == "boolean" then $map[$id] | tostring
+    else "custom" end;
   [ (($repo + $device | keys) + $installed + $declined | unique)[] as $id
     | { id: $id, repo: enabled($repo; $id), device: enabled($device; $id),
         installed: any($installed[]; . == $id), declined: any($declined[]; . == $id),
