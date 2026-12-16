@@ -12,6 +12,8 @@ on macOS 26, preinstalled in the Claude Code cloud image, `brew install jq` else
 ./install.sh             # check, back up, install, prune, report
 ```
 
+It installs into `$CLAUDE_HOME`, else `$CLAUDE_CONFIG_DIR`, else `~/.claude`.
+
 `install.sh` copies `claude-rules/global-rules.md` to `~/.claude/CLAUDE.md`, the other rules to
 `~/.claude/rules/`, the skills to `~/.claude/skills/` and the status line to
 `~/.claude/statuslines/`, writes the keys in `claude-settings/settings.json` into
@@ -60,6 +62,7 @@ session does not pick up changed configuration.
 | `claude-skills/issues` | on demand | "work on #n", "file an issue" |
 | `claude-settings/settings.json` | user settings | merged into `~/.claude/settings.json` by key |
 | `claude-settings/statusline.sh` | user settings | installed as `~/.claude/statuslines/statusline.sh` |
+| `.claude/skills/config-drift` | repo skill, not installed | "does my setup differ from the repo", in this checkout |
 | `CLAUDE.md` | not installed | sessions opened in this repo — how to work on the bundle |
 
 **The always-on tier is the budget worth watching**, and `install.sh` measures it on every run
@@ -85,6 +88,7 @@ say something, this table decides which does.
 | Pre-PR walkthrough and interview | `claude-skills/walkthrough` |
 | Picking up, filing and cross-referencing issues; labels; assignment | `claude-skills/issues` |
 | Severity bar for someone else's PR | `claude-skills/review-pr` |
+| Reconciling device drift from this repo | `.claude/skills/config-drift` |
 | Model tier, agent shape, fan-out cost, verifying what comes back, integration branches | `claude-rules/session-hygiene.md` §Subagents and fan-out |
 | What invoking a skill authorises (push, never merge) | that skill's preamble |
 | Editing this bundle: checks, reference form, skills' `allowed-tools`, naming commands | `CLAUDE.md` |
