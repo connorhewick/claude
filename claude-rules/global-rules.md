@@ -41,6 +41,9 @@ A project's own `CLAUDE.md`, `AGENTS.md` or `.claude/rules/` beats everything be
 - **Offer categories I didn't name** — failure modes I hadn't thought of.
 - **"I don't know what to answer" means the question was badly cut.** Don't re-ask: explain why
   it is hard, split it into the distinctions that differ, and recommend one.
+- **End every turn with a hand-off of up to three lines:** done, not checked, needs me. Write
+  "none" for an empty one, never omit it. **Why (2026-12-17):** a turn's last message is all I
+  read when I come back; what wasn't checked is otherwise invisible.
 - **Write for someone who wasn't here.** Commits, PR bodies, issue comments and rule files are
   all a teammate sees; reasoning left in chat is lost.
 
@@ -63,7 +66,11 @@ A project's own `CLAUDE.md`, `AGENTS.md` or `.claude/rules/` beats everything be
 
 - **Conventional Commits.**
 - **Never commit or push unless asked.** Cutting an `integration/<slug>` branch per `session-hygiene.md` pushes it
-  too; the WIP commit is the remaining exception. **Never push to the default branch.**
+  too; the WIP commit is the remaining exception. **Never push to or merge into the default branch.**
+- **A daily integration branch (`daily/<date>`) is the one other push target, when I have set up
+  a daily flow.** Push to it and open PRs into it; opening is as far as it goes, merging is mine.
+  Any other branch still needs an ask. **Why (2026-12-17):** the daily flow batches a day's work
+  behind one reviewed merge; asking per push defeats it, and the default branch is untouched.
 - **Branch `<type>/<slug>`**, issue number first when there is one
   (`fix/issue-53-device-logs-auto-invoke`). Work from an issue follows the `issues` skill.
 - **One concern per commit.** When the tree spans several, present the split for approval before

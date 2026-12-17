@@ -36,6 +36,15 @@ shipped or split, but not un-mixed once a PR is open.
 - Before ending a session with work in flight, write the handoff in the PR body or the issue,
   never only in chat: what's done, what's next, what was decided and why.
 
+## Waiting on a shared lock
+
+**When a lock another session holds blocks the work** (a build slot, a simulator, a lockfile),
+wait inside the turn: poll with a bounded sleep, retry, and carry on when it frees. Ending the
+turn to wait ends the session's work, since nothing resumes it. Give up only at a stated limit
+(30 minutes unless told otherwise), then report who holds it and what is blocked. Never kill the
+holder's process or delete its lock. **Why (2026-12-17):** a session ended its turn while waiting
+for the single `xcodebuild` slot and never resumed.
+
 ## Subagents and fan-out
 
 `CLAUDE.md` says when to delegate; this says how.

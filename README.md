@@ -83,7 +83,7 @@ say something, this table decides which does.
 | What earns a test, test shape, determinism, flakes | `claude-rules/testing.md` |
 | Published-contract, breaking-change and migration rules | `claude-rules/contracts.md` |
 | `/security-review` trigger list; secrets; production data | `claude-rules/security.md` |
-| Repository-state checks; unrecognised commits; when to start fresh | `claude-rules/session-hygiene.md` |
+| Repository-state checks; unrecognised commits; when to start fresh; waiting on a shared lock | `claude-rules/session-hygiene.md` |
 | Rule-file form, scoping, reversal, file-versus-section | `claude-rules/rules-authoring.md` |
 | Pre-PR walkthrough and interview | `claude-skills/walkthrough` |
 | Picking up, filing and cross-referencing issues; labels; assignment | `claude-skills/issues` |
