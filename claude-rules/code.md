@@ -49,6 +49,27 @@ Loads when a code file is read.
 - A number you alert on is a metric and a fact you must prove is an audit record. Neither is a
   log line.
 
+## Write code that needs no comment
+
+Make the code say what a comment would have said; `code.md` §Comments covers what code can't.
+
+- **A name says what a thing is or does**, in the domain's words: `overdueInvoices`, not `list2`
+  or `data`; `retryAfterRateLimit()`, not `handle()`. A boolean reads as a question
+  (`isExpired`, `hasRetried`). Abbreviate only what the codebase already abbreviates. Casing,
+  prefixes and module shape follow the surrounding code (`global-rules.md` §How I work).
+- **When you reach for a comment that says what, change the code instead**: rename, extract a
+  named function, or give the literal a named constant.
+- **Plain syntax over clever.** Use the construct a reader parses on first read: an `if` over a
+  nested ternary, a loop over a chained one-liner doing three jobs, a named intermediate over an
+  expression nested three deep. No exotic operators, implicit coercion or language tricks a
+  reviewer would have to look up. Terse is not concise; it moves the work to the reader.
+- **One job per function.** A name that needs "and" names two functions.
+- The test: a reviewer new to the file can say what each line does from the code alone.
+
+**Why (2026-12-17):** Connor's rule of thumb: write code that doesn't need comments, made
+self-explanatory through naming and clarity, avoiding terse and exotic syntax. A comment goes
+stale without failing anything; a name is read at every use.
+
 ## Comments
 
 The default is no comment. One earns its place only by stating a **contract or invariant whose
