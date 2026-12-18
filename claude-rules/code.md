@@ -85,7 +85,3 @@ New code adds no comments. What a comment would have carried goes where it is ch
   `.comment-ratchet` exempts. A repo with a `.comment-baseline` enforces the rest in its checks.
 - Leave an existing comment alone unless the change makes it wrong, then delete it. Clearing them
   in bulk is the `delete-comments` skill. Don't add one while tidying another.
-
-**Why (2026-12-17):** Connor's rule: a comment is a tautology, an excuse that lets a hacky
-implementation spread, stale, or a decision record. Only the decision is worth keeping, and
-inline it neither loads for the next session nor fails when it goes wrong.
