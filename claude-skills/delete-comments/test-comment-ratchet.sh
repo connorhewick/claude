@@ -113,6 +113,8 @@ EOF
 )" "$("$ratchet" estimate)"
 
 expect "pathspec" "App/legacy.c" "$("$ratchet" count App/legacy.c | cut -f3)"
+expect "pathspec from a subdirectory" "App/legacy.c" "$(cd App && "$ratchet" count legacy.c | cut -f3)"
+expect "whole repo from a subdirectory" "15" "$(cd scripts && "$ratchet" list | wc -l | tr -d ' ')"
 
 "$ratchet" init-config >/dev/null
 sed -i.bak '/MARK/d' .comment-ratchet && rm -f .comment-ratchet.bak

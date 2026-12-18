@@ -55,6 +55,7 @@ directive_values() {
 
 tracked_code_files() {
   local skip_pattern
+  (($#)) || set -- ':/'
   skip_pattern="$(directive_values skip | paste -sd '|' -)"
   git ls-files -co --exclude-standard --full-name -z -- "$@" \
     | tr '\0' '\n' \
@@ -69,8 +70,8 @@ list_comments() {
   license_list="$(mktemp)"
   directive_values exempt > "$exempt_list"
   directive_values license > "$license_list"
-  (cd "$root" && tracked_code_files "$@" | tr '\n' '\0' \
-    | xargs -0 awk -v exempt_list="$exempt_list" -v license_list="$license_list" "$scanner")
+  tracked_code_files ${1+"$@"} | tr '\n' '\0' \
+    | (cd "$root" && xargs -0 awk -v exempt_list="$exempt_list" -v license_list="$license_list" "$scanner")
   rm -f "$exempt_list" "$license_list"
 }
 
@@ -226,13 +227,13 @@ END { if (current_file != "") release_header() }
 AWK
 
 count_comments() {
-  list_comments "$@" | awk -F'\t' '
+  list_comments ${1+"$@"} | awk -F'\t' '
     { total[$1]++; if ($3 == "full") full[$1]++ }
     END { for (p in total) printf "%d\t%d\t%s\n", total[p], full[p] + 0, p }' | sort -t $'\t' -k3
 }
 
 estimate() {
-  count_comments "$@" | awk -F'\t' '
+  count_comments ${1+"$@"} | awk -F'\t' '
     { files++; lines += $1; shed += $2 }
     END {
       printf "files with comments:      %d\n", files
@@ -279,9 +280,9 @@ compare_to_baseline() {
 root="$(git rev-parse --show-toplevel)"
 command="$1"; shift
 case "$command" in
-  list)        list_comments "$@" ;;
-  count)       count_comments "$@" ;;
-  estimate)    estimate "$@" ;;
+  list)        list_comments ${1+"$@"} ;;
+  count)       count_comments ${1+"$@"} ;;
+  estimate)    estimate ${1+"$@"} ;;
   init-config) [[ -f "$root/$config_file" ]] && { echo "$config_file exists" >&2; exit 1; }
                default_config > "$root/$config_file"; echo "wrote $config_file" ;;
   baseline)    write_baseline ;;
