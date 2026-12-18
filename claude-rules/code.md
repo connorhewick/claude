@@ -78,8 +78,8 @@ New code adds no comments. What a comment would have carried goes where it is ch
 - **A contract the code can express** (a unit, a precondition, an allowed range) goes into a
   name, a type, an assertion or a test.
 - **A decision the code can't express** (framework behaviour a reviewer can't re-derive, why an
-  attractive fix is wrong, an external constraint) goes in a decision record: the repo's ADR
-  folder if it keeps one, else a path-scoped rule (`rules-authoring.md`) that loads with the code.
+  attractive fix is wrong, an external constraint) goes in a decision record: a path-scoped rule
+  that loads with the code (`global-rules.md` §Decisions).
 - **Work left undone** (a TODO, a workaround) goes in an issue.
 - Not comments for this rule: shebangs, tool directives, license headers, and whatever the repo's
   `.comment-ratchet` exempts. A repo with a `.comment-baseline` enforces the rest in its checks.

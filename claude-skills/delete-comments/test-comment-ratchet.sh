@@ -84,6 +84,7 @@ var pattern = `https://x//y`
 EOF
 
 printf '// vendored comment\nlet z = 1\n' > Pods/Lib/Vendored.swift
+git add -A
 
 expect "list" "$(cat <<'EOF'
 App/Timer.swift	1	full	//
@@ -137,6 +138,24 @@ expect "check passes after tighten" "0" "$("$ratchet" check >/dev/null 2>&1; ech
 printf '// another\n' >> App/legacy.c
 "$ratchet" tighten >/dev/null
 expect "tighten never raises" "1	App/legacy.c" "$(grep legacy.c .comment-baseline)"
+
+git add -A
+git -c user.name=test -c user.email=test@example.com commit --quiet -m fixtures
+rm -f .comment-baseline && "$ratchet" baseline >/dev/null
+rm App/raw.go
+expect "a deleted file does not break check" "0" "$("$ratchet" check >/dev/null 2>&1; echo $?)"
+printf '# scratch\n' > scratch.py
+expect "untracked files are not counted" "" "$("$ratchet" count scratch.py)"
+"$ratchet" check >/dev/null
+expect "check leaves no temp file" "" "$(ls .comment-baseline.new 2>/dev/null || true)"
+
+printf 'out << item\nclass << self\n# after shift\n' > shift.rb
+printf 'n=$(( 1 << shift ))\n# after arithmetic\ncat <<\\END\n# hidden\nEND\n' > shift.sh
+printf '/*\n\n*/\nint main;\n' > blank.c
+git add shift.rb shift.sh blank.c
+expect "ruby << is not a heredoc" "1" "$("$ratchet" count shift.rb | cut -f1)"
+expect "arithmetic << is not a heredoc; <<\\END is" "1" "$("$ratchet" count shift.sh | cut -f1)"
+expect "blank lines inside a block comment count" "3" "$("$ratchet" count blank.c | cut -f1)"
 
 if ((failures)); then
   printf '\n%s test(s) failed\n' "$failures"

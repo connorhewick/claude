@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export LC_ALL=C
 
 baseline_file=".comment-baseline"
 config_file=".comment-ratchet"
@@ -17,7 +18,9 @@ usage: comment-ratchet.sh <command> [path...]
                       baseline is higher than the tree (run tighten and commit it)
   tighten             lower the baseline to the current counts; never raises one
 
-Run inside a git repository. Paths are pathspecs, relative to the current directory.
+Run inside a git repository. Only tracked files count. Paths are pathspecs, relative to the
+current directory. After moving or splitting a file, move its baseline row by hand in the same
+commit: .comment-baseline is one "count<TAB>path" row per file.
 EOF
   exit 2
 }
@@ -57,17 +60,19 @@ tracked_code_files() {
   local skip_pattern
   (($#)) || set -- ':/'
   skip_pattern="$(directive_values skip | paste -sd '|' -)"
-  git ls-files -co --exclude-standard --full-name -z -- "$@" \
+  git ls-files --full-name -z -- "$@" \
     | tr '\0' '\n' \
     | { grep -E '\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|swift|m|mm|go|rs|java|kt|kts|scala|rb|c|h|cc|cpp|cxx|hh|hpp|cs|php|dart|lua|zig|ex|exs|sh|bash|zsh|sql)$' || true; } \
     | { if [[ -n "$skip_pattern" ]]; then grep -vE "$skip_pattern" || true; else cat; fi; } \
-    | while IFS= read -r path; do [[ -f "$root/$path" ]] && printf '%s\n' "$path"; done
+    | while IFS= read -r path; do
+        if [[ -f "$root/$path" ]]; then printf '%s\n' "$path"; fi
+      done
 }
 
 list_comments() {
-  local exempt_list license_list
   exempt_list="$(mktemp)"
   license_list="$(mktemp)"
+  trap 'rm -f "$exempt_list" "$license_list"' EXIT
   directive_values exempt > "$exempt_list"
   directive_values license > "$license_list"
   tracked_code_files ${1+"$@"} | tr '\n' '\0' \
@@ -95,9 +100,9 @@ function matches_any(text, patterns, n,    i) {
   return 0
 }
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
-function emit(kind, text) {
+function emit(kind, text, inside_block) {
   text = trim(text)
-  if (text == "" || matches_any(text, exempt, exempt_count)) return
+  if ((text == "" && !inside_block) || matches_any(text, exempt, exempt_count)) return
   if (!code_seen) {
     held++
     held_line[held] = FNR; held_kind[held] = kind; held_text[held] = text
@@ -125,12 +130,12 @@ function start_file() {
   in_heredoc = 0; heredoc_end = ""; heredoc_tabs = 0
 }
 function note_heredoc(code,    marker) {
-  if (ext !~ /^(sh|bash|zsh|rb|php)$/) return
-  if (!match(code, /(^|[^<])<<-?[ \t]*["\047]?[A-Za-z_][A-Za-z0-9_]*/)) return
+  if (ext !~ /^(sh|bash|zsh)$/ || index(code, "((")) return
+  if (!match(code, /(^|[^<])<<-?[ \t]*["\047\\]?[A-Za-z_][A-Za-z0-9_]*/)) return
   marker = substr(code, RSTART, RLENGTH)
   sub(/^[^<]*<</, "", marker)
   heredoc_tabs = (substr(marker, 1, 1) == "-")
-  sub(/^-?[ \t]*["\047]?/, "", marker)
+  sub(/^-?[ \t]*["\047\\]?/, "", marker)
   in_heredoc = 1; heredoc_end = marker
 }
 function skip_quoted(s, i, quote,    n, ch) {
@@ -215,7 +220,7 @@ FNR == 1 { start_file() }
   }
   if (in_block) {
     close_at = index(line, block_close)
-    if (!close_at) { emit("full", line); next }
+    if (!close_at) { emit("full", line, 1); next }
     rest = substr(line, close_at + length(block_close))
     in_block = 0
     emit(trim(rest) == "" ? "full" : "trailing", substr(line, 1, close_at + length(block_close) - 1))
@@ -251,6 +256,7 @@ write_baseline() {
 
 compare_to_baseline() {
   [[ -f "$root/$baseline_file" ]] || { echo "no $baseline_file; run baseline first" >&2; exit 1; }
+  if [[ "$1" == "tighten" ]]; then : > "$root/$baseline_file.new"; fi
   count_comments | cut -f1,3 | awk -F'\t' -v mode="$1" -v base="$root/$baseline_file" -v out="$root/$baseline_file.new" '
     FILENAME == base { allowed[$2] = $1; next }
     { current[$2] = $1 }
@@ -270,7 +276,6 @@ compare_to_baseline() {
       exit (rose || stale) ? 1 : 0
     }' "$root/$baseline_file" -
   if [[ "$1" == "tighten" ]]; then
-    touch "$root/$baseline_file.new"
     sort -t $'\t' -k2 "$root/$baseline_file.new" > "$root/$baseline_file"
     rm -f "$root/$baseline_file.new"
   fi

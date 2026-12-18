@@ -3,8 +3,8 @@ name: delete-comments
 description: >
   Sort every code comment in a repository or a path into tautology, excuse, stale or decision
   record, then delete, file or move each one and install a ratchet that stops the count rising.
-  Use when the user says "delete comments", "clean up comments", "comment audit", "/delete-comments
-  <path>", or asks how many lines deleting all comments would shed. Not for a single comment met
+  Use when the user says "delete comments", "clean up comments", "/delete-comments <path>", or
+  asks how many lines deleting all comments would shed. Not for a single comment met
   while editing (`code.md` §Add no comments covers that).
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/comment-ratchet.sh *), Bash(./scripts/comment-ratchet.sh *), Bash(cp ${CLAUDE_SKILL_DIR}/comment-ratchet.sh *), Bash(git *), Bash(gh issue *), Bash(gh label list *), Bash(gh pr create *), Read, Edit, Write, Grep, Glob, AskUserQuestion
 ---
@@ -68,14 +68,15 @@ One commit per concern: deletions, excuses, decision records, the ratchet.
 
 - **Tautology and stale**: delete the comment and any blank line the deletion leaves doubled.
 - **Excuse**: one issue per hacky implementation, not per comment, following the `issues` skill.
-  Search open issues first and reference a duplicate instead of filing another. The body names
+  Search open issues first and reference a duplicate instead of filing another. Before filing,
+  show the user the titles to be filed and the counts per type; file on their yes. The body names
   the implementation, links `file:line` at the base commit, quotes the deleted comment, and says
   what a fix would change. Then delete the comment; the commit message lists the issues.
-- **Decision record**: where the target repo already keeps decisions (`docs/adr/`, `doc/adr/`,
-  `docs/decisions/`), add one in its format. Otherwise write a path-scoped rule in its
-  `.claude/rules/` in the form `rules-authoring.md` gives, scoped to the files the decision
-  governs, so it loads when that code is read (`global-rules.md` §Decisions). Group decisions
-  about the same files into one rule. Then delete the comment.
+- **Decision record**: a path-scoped rule in the target repo's `.claude/rules/`, in the form
+  `rules-authoring.md` gives and scoped to the files the decision governs, so it loads when that
+  code is read (`global-rules.md` §Decisions). Group decisions about the same files into one
+  rule. A repo whose own `CLAUDE.md` or rules send decisions to an ADR folder gets one there, in
+  its format. Then delete the comment.
 
 The skill changes nothing but comments, decision records and ratchet files. A rename that would
 carry a contract is an excuse's fix, so it goes in the issue.
@@ -93,8 +94,10 @@ The lint lives in the target repo, so it runs in that repo's CI without this bun
   user's yes.
 - **A baseline already exists**: run `tighten`, commit `.comment-baseline`, and `check`.
 
-`check` fails when any file's count rises, a new file has a comment, or the baseline sits above
-the tree; `tighten` lowers it and never raises it. So the count only goes down, a file at a time.
+`check` fails when any tracked file's count rises, a new file has a comment, or the baseline sits
+above the tree; `tighten` lowers it and never raises it. So the count only goes down, a file at a
+time. Moving or splitting a file means moving its row in `.comment-baseline` by hand in the same
+commit, where the reviewer sees it.
 
 For a Swift repo that already runs SwiftLint, a custom rule with `match_kinds: [comment,
 doccomment]` plus SwiftLint's baseline file is a native alternative; confirm the baseline flags
