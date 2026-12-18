@@ -60,6 +60,7 @@ session does not pick up changed configuration.
 | `claude-skills/walkthrough` | on demand | before a PR; "walk me through it" |
 | `claude-skills/review-pr` | on demand | "review PR #n" |
 | `claude-skills/issues` | on demand | "work on #n", "file an issue" |
+| `claude-skills/delete-comments` | on demand | "delete comments in <path>"; installs a per-repo comment ratchet |
 | `claude-settings/settings.json` | user settings | merged into `~/.claude/settings.json` by key |
 | `claude-settings/statusline.sh` | user settings | installed as `~/.claude/statuslines/statusline.sh` |
 | `.claude/skills/config-drift` | repo skill, not installed | "does my setup differ from the repo", in this checkout |
@@ -80,6 +81,7 @@ say something, this table decides which does.
 | Generated-document contents (table of contents) | `claude-rules/global-rules.md` §Generated documents |
 | Code design, errors, concurrency, logging; naming and plain syntax | `claude-rules/code.md` |
 | When a comment earns its place; debugging | `claude-rules/code.md` |
+| Sorting existing comments; the per-repo comment ratchet and its exemptions | `claude-skills/delete-comments` |
 | What earns a test, test shape, determinism, flakes | `claude-rules/testing.md` |
 | Published-contract, breaking-change and migration rules | `claude-rules/contracts.md` |
 | `/security-review` trigger list; secrets; production data | `claude-rules/security.md` |
