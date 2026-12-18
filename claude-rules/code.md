@@ -51,7 +51,8 @@ Loads when a code file is read.
 
 ## Write code that needs no comment
 
-Make the code say what a comment would have said; `code.md` §Comments covers what code can't.
+Make the code say what a comment would have said; `code.md` §Add no comments says where the
+rest goes.
 
 - **A name says what a thing is or does**, in the domain's words: `overdueInvoices`, not `list2`
   or `data`; `retryAfterRateLimit()`, not `handle()`. A boolean reads as a question
@@ -70,26 +71,21 @@ Make the code say what a comment would have said; `code.md` §Comments covers wh
 self-explanatory through naming and clarity, avoiding terse and exotic syntax. A comment goes
 stale without failing anything; a name is read at every use.
 
-## Comments
+## Add no comments
 
-The default is no comment. One earns its place only by stating a **contract or invariant whose
-breakage a reviewer could not see in the diff**: a precondition, a unit, an ordering, a data or
-schema constraint, framework behaviour that can't be re-derived, or why an attractive fix is
-wrong. The test: could someone change this code correctly-looking and break something because
-the comment was absent? If not, delete it.
+New code adds no comments. What a comment would have carried goes where it is checked or loads:
 
-- **Doc comment**: a caller contract, judged by content, not visibility. Never summarise a type,
-  property or function by what its name and signature already say. A private member gets one only
-  when the rest of its file is the caller that could break the invariant.
-- **Line comment**: the *why*, and only where deleting it would invite a wrong fix.
-- **Delete** a comment that restates the code, orients the reader, narrates history (git is the
-  record), is true but not worth the lines, or is stale. Also delete call-site enumerations,
-  cross-file references (including to instruction files), a figure nothing pins, and a rule a
-  hook, lint or test already enforces: the gate is the record. A pointer within one file is fine.
-- **Keep regardless**: framework behaviour a reviewer can't re-derive, a caller contract, and the
-  last copy of a fact. A rationale shared by neighbouring declarations is stated once above the
-  group. A test's name carries what it tests; a comment may record the bug or edge that is why
-  the case exists.
-- Plain declarative voice, one to three lines. Describe, don't instruct, except to warn against
-  an attractive wrong fix.
-- Don't add a comment that wasn't there as part of tidying one that was.
+- **A contract the code can express** (a unit, a precondition, an allowed range) goes into a
+  name, a type, an assertion or a test.
+- **A decision the code can't express** (framework behaviour a reviewer can't re-derive, why an
+  attractive fix is wrong, an external constraint) goes in a decision record: the repo's ADR
+  folder if it keeps one, else a path-scoped rule (`rules-authoring.md`) that loads with the code.
+- **Work left undone** (a TODO, a workaround) goes in an issue.
+- Not comments for this rule: shebangs, tool directives, license headers, and whatever the repo's
+  `.comment-ratchet` exempts. A repo with a `.comment-baseline` enforces the rest in its checks.
+- Leave an existing comment alone unless the change makes it wrong, then delete it. Clearing them
+  in bulk is the `delete-comments` skill. Don't add one while tidying another.
+
+**Why (2026-12-17):** Connor's rule: a comment is a tautology, an excuse that lets a hacky
+implementation spread, stale, or a decision record. Only the decision is worth keeping, and
+inline it neither loads for the next session nor fails when it goes wrong.

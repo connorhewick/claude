@@ -80,7 +80,7 @@ say something, this table decides which does.
 |---|---|
 | Generated-document contents (table of contents) | `claude-rules/global-rules.md` §Generated documents |
 | Code design, errors, concurrency, logging; naming and plain syntax | `claude-rules/code.md` |
-| When a comment earns its place; debugging | `claude-rules/code.md` |
+| No new comments, and where their content goes instead; debugging | `claude-rules/code.md` |
 | Sorting existing comments; the per-repo comment ratchet and its exemptions | `claude-skills/delete-comments` |
 | What earns a test, test shape, determinism, flakes | `claude-rules/testing.md` |
 | Published-contract, breaking-change and migration rules | `claude-rules/contracts.md` |
