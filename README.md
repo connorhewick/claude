@@ -78,7 +78,7 @@ say something, this table decides which does.
 | Fact | Owner |
 |---|---|
 | Generated-document contents (table of contents) | `claude-rules/global-rules.md` §Generated documents |
-| Code design, errors, concurrency, logging | `claude-rules/code.md` |
+| Code design, errors, concurrency, logging; naming and plain syntax | `claude-rules/code.md` |
 | When a comment earns its place; debugging | `claude-rules/code.md` |
 | What earns a test, test shape, determinism, flakes | `claude-rules/testing.md` |
 | Published-contract, breaking-change and migration rules | `claude-rules/contracts.md` |
