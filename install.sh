@@ -21,6 +21,7 @@
 #     so deleting a rule from the repo actually deletes it from the machine;
 #   - replaces only the top-level keys of settings.json that claude-settings/settings.json
 #     declares, leaving every other key alone, and removes a key a previous install owned;
+#     permissions is the exception: its deny and ask entries are added to the device's own;
 #   - lists every file it adds, edits or removes, and each settings key it changes, with the
 #     device's value beside the bundle's, before it writes anything;
 #   - reports rule files and skills it does not own, because two files disagreeing about the
@@ -189,7 +190,7 @@ if [[ -f "$manifest" ]]; then
 fi
 
 # --- settings.json: the keys this bundle owns ---------------------------------------------
-# Each owned top-level key is replaced whole, so an entry added on the device and never
+# Each owned top-level key but permissions is replaced whole, so an entry added on the device and never
 # committed here is dropped; the report below shows it before anything is written.
 if ! command -v jq >/dev/null 2>&1; then
   say "jq is required to merge claude-settings/settings.json into $live_settings; install it and rerun"
@@ -206,8 +207,9 @@ for linked in "$live_settings" "$dest/statuslines/statusline.sh" "$dest/$hook"; 
   fi
 done
 if [[ -e "$live_settings" ]]; then
-  if ! current="$(jq -c . "$live_settings" 2>/dev/null)" || ! jq -e 'type == "object"' <<<"$current" >/dev/null; then
-    say "$live_settings is not a JSON object; fix it by hand before installing"
+  if ! current="$(jq -c . "$live_settings" 2>/dev/null)" || ! jq -e 'type == "object"
+      and (.permissions // {} | type == "object" and all(.deny, .ask; type == "array" or . == null))' <<<"$current" >/dev/null 2>&1; then
+    say "$live_settings is not a JSON object with list-valued permissions; fix it by hand before installing"
     exit 1
   fi
 fi
@@ -216,8 +218,10 @@ fi
 # directory and the same file installs for any user, CLAUDE_HOME included. Claude Code runs these
 # commands through a shell, so the absolute path is quoted.
 quoted_dest="$(printf '%q' "$dest")"
+bundle_permissions="$(jq -c '.permissions // {}' "$settings_source")"
 want="$(jq -c --arg dest "$quoted_dest" \
-  'if ((.statusLine? // {}) | .command? // "") != "" then .statusLine.command = ($dest + "/" + .statusLine.command) else . end
+  'del(.permissions)
+   | if ((.statusLine? // {}) | .command? // "") != "" then .statusLine.command = ($dest + "/" + .statusLine.command) else . end
    | if has("hooks") then .hooks[][].hooks[].command |= ($dest + "/" + .) else . end' \
   "$settings_source")"
 
@@ -227,7 +231,7 @@ while IFS= read -r key; do owned+=("$key"); done < <(jq -r 'keys_unsorted[]' <<<
 dropped=()
 if [[ -f "$settings_manifest" ]]; then
   while IFS= read -r key; do
-    [[ -z "$key" ]] && continue
+    [[ -z "$key" || "$key" == permissions ]] && continue
     in_list "$key" "${owned[@]+"${owned[@]}"}" && continue
     jq -e --arg k "$key" 'has($k)' <<<"$current" >/dev/null && dropped+=("$key")
   done < "$settings_manifest"
@@ -237,7 +241,7 @@ value_of() { jq -S --arg k "$2" '.[$k]' <<<"$1"; }
 
 settings_added=()
 settings_edited=()
-for key in "${owned[@]}"; do
+for key in "${owned[@]+"${owned[@]}"}"; do
   if ! jq -e --arg k "$key" 'has($k)' <<<"$current" >/dev/null; then
     settings_added+=("$key")
   elif [[ "$(value_of "$current" "$key")" != "$(value_of "$want" "$key")" ]]; then
@@ -245,10 +249,19 @@ for key in "${owned[@]}"; do
   fi
 done
 
-merged="$(jq --argjson want "$want" '(reduce $ARGS.positional[] as $k (.; del(.[$k]))) + $want' \
+rules_added=()
+while IFS= read -r rule; do rules_added+=("$rule"); done < <(jq -r --argjson bundle "$bundle_permissions" \
+  '. as $current | ("deny", "ask") as $list
+   | (($bundle[$list] // []) - ($current.permissions[$list] // []))[] | "permissions.\($list) \(.)"' <<<"$current")
+
+merged="$(jq --argjson want "$want" --argjson bundle "$bundle_permissions" \
+  '(reduce $ARGS.positional[] as $k (.; del(.[$k]))) + $want
+   | reduce ("deny", "ask") as $list (.;
+       (($bundle[$list] // []) - (.permissions[$list] // [])) as $new
+       | if $new == [] then . else .permissions[$list] += $new end)' \
   --args "${dropped[@]+"${dropped[@]}"}" <<<"$current")"
 
-changes=$((${#added[@]} + ${#edited[@]} + ${#pruned[@]} + ${#settings_added[@]} + ${#settings_edited[@]} + ${#dropped[@]}))
+changes=$((${#added[@]} + ${#edited[@]} + ${#pruned[@]} + ${#settings_added[@]} + ${#settings_edited[@]} + ${#dropped[@]} + ${#rules_added[@]}))
 
 # --- report every change before making it -------------------------------------------------
 indent() { sed 's/^/      /'; }
@@ -261,6 +274,7 @@ else
   for path in "${edited[@]+"${edited[@]}"}"; do say "  edited:  $path"; done
   for path in "${pruned[@]+"${pruned[@]}"}"; do say "  removed: $path (dropped from the bundle)"; done
   for key in "${settings_added[@]+"${settings_added[@]}"}"; do say "  settings.json: added .$key"; done
+  for rule in "${rules_added[@]+"${rules_added[@]}"}"; do say "  settings.json: added $rule"; done
   for key in "${settings_edited[@]+"${settings_edited[@]}"}"; do
     # pluginConfigs holds a plugin's options, which can include sensitive values; the report
     # lands in scrollback and logs, so it names the key without printing either side.
@@ -316,7 +330,7 @@ run chmod +x "$dest/$hook"
 
 # Written beside the target and renamed over it, so an interrupted run never leaves a
 # truncated settings.json; 600 because the file also holds permissions and env.
-if ((${#settings_added[@]} + ${#settings_edited[@]} + ${#dropped[@]})); then
+if ((${#settings_added[@]} + ${#settings_edited[@]} + ${#dropped[@]} + ${#rules_added[@]})); then
   if $dry_run; then
     say "  would: write $live_settings"
   else
@@ -330,7 +344,7 @@ fi
 
 if ! $dry_run; then
   printf '%s\n' "${planned[@]}" > "$manifest"
-  printf '%s\n' "${owned[@]}" > "$settings_manifest"
+  printf '%s\n' "${owned[@]+"${owned[@]}"}" > "$settings_manifest"
 fi
 
 write_rules_copies
@@ -391,7 +405,7 @@ always_on=("$global_source")
 always_on+=("${foreign_always_on[@]+"${foreign_always_on[@]}"}")
 
 say ""
-say "always-on: $(cat "${always_on[@]}" | wc -l | tr -d ' ') lines across ${#always_on[@]} files\
+say "always-on: $(cat "${always_on[@]}" | wc -l | tr -d ' ') lines, $(cat "${always_on[@]}" | wc -w | tr -d ' ') words across ${#always_on[@]} files\
 $( ((${#foreign_always_on[@]})) && printf ', %s of them not from this bundle' "${#foreign_always_on[@]}" )"
 
 # --- commands this bundle names ------------------------------------------------------------

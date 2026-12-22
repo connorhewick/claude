@@ -87,11 +87,11 @@ for doc in "${documents[@]}"; do
 done
 
 # --- settings -----------------------------------------------------------------------------
-# This repo is public. ~/.claude/settings.json beside these keys holds permissions, autoMode
+# This repo is public. ~/.claude/settings.json beside these keys holds permissions.allow, autoMode
 # and env, which can name private repos, hosts and tokens; a key joins the allowlist only
 # after its values have been read for that.
 settings="$here/claude-settings/settings.json"
-allowed_keys=" enabledPlugins extraKnownMarketplaces pluginConfigs advisorModel worktree voice voiceEnabled inputNeededNotifEnabled agentPushNotifEnabled statusLine hooks "
+allowed_keys=" enabledPlugins extraKnownMarketplaces pluginConfigs advisorModel worktree voice voiceEnabled inputNeededNotifEnabled agentPushNotifEnabled statusLine hooks permissions "
 if $skip_settings; then
   printf 'check: settings.json skipped\n'
 elif ! command -v jq >/dev/null 2>&1; then
@@ -106,6 +106,10 @@ else
            || fail "$(rel "$settings"): key \`$key\` is not on the allowlist in check.sh; this repo is public" ;;
     esac
   done < <(jq -r 'keys[]' "$settings")
+  jq -e 'if has("permissions") then .permissions else {} end
+    | type == "object" and keys - ["ask", "deny"] == []
+      and all(.[]; type == "array" and all(.[]; type == "string"))' "$settings" >/dev/null 2>&1 \
+    || fail "$(rel "$settings"): permissions may hold only \`deny\` and \`ask\` lists of strings"
   while IFS= read -r path; do
     fail "$(rel "$settings"): \`$path\` is named like a secret; set it on the device, not here"
   done < <(jq -r '[paths(scalars)][] | map(tostring) | join(".")' "$settings" \

@@ -68,6 +68,18 @@
   "voiceEnabled": true,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
+  "permissions": {
+    "deny": [
+      "Bash(git stash*)"
+    ],
+    "ask": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push origin main*)",
+      "Bash(git push origin master*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
