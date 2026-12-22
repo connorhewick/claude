@@ -32,7 +32,7 @@ takes `global-rules.md` alone. For `claude`:
   number keeps resolving after a reorder, to the wrong section; `check.sh` rejects it.
 - **A line earns a place in `global-rules.md`** only if a capable model could not work it out: a
   preference, an approval gate, an environment fact, with its reason where that isn't obvious.
-  Keep the file near 100 lines and 6 KB, and re-check each line at a major model release.
+  Keep the file near 1500 words, and re-check each line at a major model release.
 - **Adding a fact another file already states**: don't. Add a pointer.
 - **A skill's `allowed-tools` is a permission grant, not a sandbox**: it pre-approves those
   tools for the invoking turn so they don't prompt, and every other tool stays callable

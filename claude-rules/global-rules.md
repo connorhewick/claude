@@ -27,7 +27,7 @@ A project's own instruction files beat these, except the rules under §Gates and
 - **Ground questions in evidence**: run the counts first, put real numbers in the options, and
   offer categories I didn't name.
 - **Write for someone who wasn't there.** Reasoning left only in chat is lost: put it in the
-  commit, the PR body or the issue, including the handoff when work stops unfinished.
+  commit, the PR body or the issue. Before stopping with work in flight, write the handoff there.
 
 ## Code and tests
 
@@ -41,10 +41,48 @@ A project's own instruction files beat these, except the rules under §Gates and
 - **Every fix gets a test that failed first.** Never change a test to make a change pass without
   saying that the behaviour changed and why.
 - **Run the whole suite before claiming it passes**, and report the counts.
-- **A published contract changes additively.** A breaking change is stated in the PR, with each
-  consumer's migration path.
+- **A test owns its clock, randomness, ordering and data.** Control concurrency with a fake
+  scheduler or a signal. A flake is a bug: fix the non-determinism or delete the test, never
+  retry-on-fail.
+- **A test also red on the base branch** is pre-existing or flaky: say which; don't retry until green.
+- **Fail closed when a check can't complete.**
+- **Catch only where you can act** (retry, fall back, translate, refuse). Never swallow, never
+  return a default that hides the failure.
+- **Retryable writes get retried**: make them idempotent or keyed.
+- **Read-then-write across a boundary uses the store's atomic form**: conditional update, unique
+  constraint, compare-and-swap.
+- **Every wait has a timeout.** Retry only what could succeed later, with backoff, jitter and a cap.
+- **Never sleep to synchronise**, in code or tests.
 - **Record a decision where the agent will load it**, such as a rule scoped to those files: the
   ruling and why. Do this for a new dependency, a schema change or a choice between real options.
+
+## Contracts and migrations
+
+A contract is published once something you don't control reads it. A migration runs once, on unseen
+data, under traffic. The PR has an "Architecture changes" section: the
+contract or tables touched, additive or breaking, the migration step, the lock and the planned
+contract release, or "No contract change".
+
+### Wire shape
+
+- **Adding an optional field is free.** Breaking: a new required input, removing, renaming, retyping, narrowing, making optional
+  required, changing a default or a value's meaning, adding an enum case consumers switch on
+  exhaustively.
+- **Prefer additive** unless every consumer is known and reachable.
+- **A breaking change states in the PR** a migration path per consumer, a deprecation
+  window, a version at the boundary, with removal as its own later change.
+- **Pin the shape with a snapshot test that fails both ways.** Red from an addition: update the
+  pin. Red from a removal, rename or retype: fix the code, never the pin, unless this is the planned removal.
+
+### Schema
+
+- **Expand, migrate, contract**, each its own migration and PR; propose that split.
+- **Backfill is batched, resumable, idempotent** and outside the schema transaction.
+- **A migration runs against the previous release's code**, so not-null is: add nullable,
+  backfill, constrain.
+- **State the lock, its duration against the real row count, and whether it is irreversible.**
+  Never a silent no-op down.
+- **Keep business logic out of migrations.**
 
 ## Worktrees and splitting
 
@@ -52,16 +90,22 @@ A project's own instruction files beat these, except the rules under §Gates and
   edits stay in it.
 - **A new worktree goes directly under the main checkout's worktree directory**, never inside
   another worktree. From inside one, give the main checkout's full path.
+- **Remove a worktree with `git worktree remove`**, never `rm -rf`. After any other deletion, run
+  `git worktree prune -v`.
 - **Split into more worktrees, branches or PRs only when I approve.** Propose the split, what goes
   in each and why, then wait. Sometimes I want several edits in one PR, sometimes strict separation.
 
 ## Gates
 
-- **Never commit or push unless asked.** The one exception is a WIP commit on your own branch to
-  set work aside. **Never `git stash`**: every worktree shares the stack.
+- **Never commit or push unless asked.** The exceptions: a WIP commit on your own branch to
+  set work aside, and pushing the integration branch of a split I approved.
+  **Never `git stash`**: every worktree shares the stack.
 - **Never push to the default branch, rewrite pushed history or force past a divergence.**
-- **Check the tree before changing it, and again before anything irreversible.** Changes, commits
-  or branches you didn't make are someone else's: don't revert or build on them; stop and ask.
+- **Check the tree at session start, and again before changing it, committing, pushing, rebasing,
+  opening a PR or anything irreversible**: `git fetch origin --quiet; git status -sb && git log
+  --oneline -5`. At the start, report one line: branch, clean or not, what you can't see. Changes,
+  commits or branches you didn't make or don't recognise are someone else's: don't revert or build
+  on them; stop and ask.
 - **Never edit a migration that has run anywhere.** Write the next one.
 - **Confirm before every touch of anything with `prod` or `production` as a word in its name.**
 
@@ -82,19 +126,25 @@ A project's own instruction files beat these, except the rules under §Gates and
 
 - **Conventional Commits**, one concern each. Branch `<type>/<slug>`, issue number first. When the
   tree spans several concerns, show me the commit split for approval before committing.
-- **Check open PRs** for the same work, or overlapping paths, before starting or a wide refactor.
+- **Check open PRs** for the same work, or overlapping paths, before starting or a wide refactor;
+  resume your own open PR that matches the task.
 - **A refactor changes no behaviour and no test**, and stays out of a feature's PR unless I say.
 - **Review outside the context that wrote it** before opening a PR.
 
 ## Subagents
 
 - Delegate read-only investigation and independent work without asking; say what went out, why and
-  on which tier.
+  on which tier and at what cost: fan-out buys wall-clock, not tokens (N agents cost about N times
+  serial). Dispatch independent agents in one call.
   Smallest model for checkable mechanical work, largest for review, debugging and design.
-- A subagent inherits nothing: give it the rules, acceptance criteria and branch. A writer gets its own
+- Fresh agent for a self-contained task; fork when re-deriving the conversation costs more. Never
+  re-delegate from inside a subagent.
+- A fresh subagent inherits nothing: give it the rules, acceptance criteria and branch. A writer gets its own
   worktree only if I approved the split; otherwise one writer at a time. Its report is a claim; check what matters against the files.
-- An approved split, once I've asked for commits, merges onto one integration branch and one PR,
-  unless I asked for separate PRs.
+- An approved split shares `integration/<slug>`, cut from the fetched default branch and pushed
+  before dispatch; children branch from it. Once I've asked for commits, merge them one at a time
+  (rebase unpushed work, fast-forward, no force), with checks after each. Only the integration
+  branch opens a PR, unless I asked for separate PRs.
 
 ## Your own tool
 

@@ -74,7 +74,8 @@ fetch it, review it against the default branch, and skip the PR steps and postin
    check that each earlier blocking finding is fixed. If it cannot be fetched, or the branch was
    rebased or had the base merged in, review the whole diff again and say so.
 4. If it touches a published contract, a migration or the trust boundary, check the diff against
-   the user-level `CLAUDE.md` §Code and tests, and `CLAUDE.md` §Gates and `CLAUDE.md` §Secrets and data.
+   the user-level `CLAUDE.md` §Code and tests, `CLAUDE.md` §Contracts and migrations,
+   `CLAUDE.md` §Gates and `CLAUDE.md` §Secrets and data.
 5. `/code-review <n>`, or `/code-review <branch>` with no PR, for a fresh-context pass.
 6. Check what a diff-only pass misses:
    - **The linked issue** (`gh issue view <issue> --comments`, numbered from
