@@ -13,7 +13,8 @@ takes `global-rules.md` alone. For `claude`:
   no tool's commands.
 - Each `claude-skills/<name>/` replaces `~/.claude/skills/<name>/`.
 - `claude-settings/settings.json` is merged into `~/.claude/settings.json` one top-level key at
-  a time; `claude-settings/statusline.sh` goes to `~/.claude/statuslines/`. **This repo is
+  a time, except `permissions`, whose `deny` and `ask` entries are added to the device's;
+  `claude-settings/statusline.sh` goes to `~/.claude/statuslines/`. **This repo is
   public**: `check.sh` refuses a settings key outside its allowlist and any path named like a
   secret. Read a key's values before adding it to the allowlist.
 - `claude-hooks/check-worktree-location.sh` goes to `~/.claude/hooks/`. `install.sh` names each

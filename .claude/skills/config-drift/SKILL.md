@@ -52,6 +52,9 @@ and Leave:
 | Delete | remove an unowned rule or skill from this device |
 | Leave | change nothing |
 
+`permissions` is merged, not owned: removing a `deny` or `ask` entry from the repo leaves it on
+every device that has it, and an entry only a device has is neither reported nor removed.
+
 `install.sh` is all or nothing. "Leave" on anything the bundle owns lasts only until the next
 install, so say that when offering it.
 

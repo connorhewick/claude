@@ -130,6 +130,49 @@ absent "$CLAUDE_HOME/rules/dropped.md"
 [[ "$(cat "$CLAUDE_HOME/rules/own.md")" == mine ]] || fail "removed a file the bundle does not own"
 cat "$CLAUDE_HOME"/.backups/*/rules/dropped.md | grep -qx old || fail "pruned file not backed up"
 
+reset; mkdir -p "$CLAUDE_HOME"
+echo '{"permissions":{"allow":["Read"],"defaultMode":"plan","deny":["Bash(mine)","Bash(git stash*)"],"ask":["Bash(my ask)"]}}' > "$CLAUDE_HOME/settings.json"
+install
+jq -e --slurpfile bundle "$here/claude-settings/settings.json" '.permissions as $p | $bundle[0].permissions as $b
+  | $p.allow == ["Read"] and $p.defaultMode == "plan"
+    and $p.deny[0:2] == ["Bash(mine)","Bash(git stash*)"] and $p.ask[0] == "Bash(my ask)"
+    and ($b.deny - $p.deny) == [] and ($b.ask - $p.ask) == []
+    and ($p.deny | length) == ($p.deny | unique | length) and ($p.ask | length) == ($p.ask | unique | length)' \
+  "$CLAUDE_HOME/settings.json" >/dev/null || fail "permissions not merged"
+! grep -qx permissions "$CLAUDE_HOME/.claude-config-settings-keys" || fail "permissions recorded as a key the bundle may delete"
+install
+reports 'no changes:'
+reset; mkdir -p "$CLAUDE_HOME"; echo '{"permissions":{"deny":"Bash(mine)"}}' > "$CLAUDE_HOME/settings.json"
+refuses --target claude
+reports 'is not a JSON object'
+absent "$CLAUDE_HOME/CLAUDE.md"
+
+reset; mkdir -p "$CLAUDE_HOME"
+echo '{"env":{"KEY":"env-canary"},"permissions":{"allow":["Bash(allow-canary)"]}}' > "$CLAUDE_HOME/settings.json"
+shim="$tmp/shim"; mkdir "$shim"
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/jq-arguments"\nexec "%s" "$@"\n' "$tmp" "$(command -v jq)" > "$shim/jq"; chmod +x "$shim/jq"
+PATH="$shim:$PATH" install
+omits 'allow-canary'
+reports 'settings.json: added permissions.deny Bash(git stash*)'
+! grep -q canary "$tmp/jq-arguments" || fail "device settings passed on a command line"
+
+bundle="$tmp/bundle"; mkdir "$bundle"; cp -R "$here/check.sh" "$here/install.sh" "$here/README.md" "$here/CLAUDE.md" "$here/.claude" "$here/Tests" "$here"/claude-* "$bundle/"
+set_bundle() { jq "$1" "$here/claude-settings/settings.json" > "$bundle/claude-settings/settings.json"; }
+for bad in '.permissions.deny = [1]' '.permissions.deny = "x"' '.permissions = []' '.permissions.allow = []'; do
+  set_bundle "$bad"
+  if out="$("$bundle/check.sh" 2>&1)"; then fail "check.sh accepted $bad"; fi
+  reports 'permissions may hold only'
+done
+reset; mkdir -p "$CLAUDE_HOME"
+echo '{"permissions":{"deny":["Bash(mine)"]}}' > "$CLAUDE_HOME/settings.json"
+echo permissions > "$CLAUDE_HOME/.claude-config-settings-keys"
+set_bundle 'del(.permissions)'
+out="$("$bundle/install.sh" </dev/null 2>&1)" || fail "install without permissions"
+jq -e '.permissions.deny == ["Bash(mine)"]' "$CLAUDE_HOME/settings.json" >/dev/null || fail "removed the device's permissions"
+reset
+set_bundle '{permissions}'
+out="$("$bundle/install.sh" </dev/null 2>&1)" || fail "install of permissions alone"
+
 # jq is needed for claude only
 no_jq="$tmp/bin"; mkdir "$no_jq"
 for tool in bash env dirname basename git awk sed grep head tr sort cat cmp cp mkdir; do ln -s "$(command -v "$tool")" "$no_jq/$tool"; done
