@@ -26,7 +26,7 @@ nothing_written() { absent "$CLAUDE_HOME" "$GEMINI_HOME" "$GROK_HOME"; [[ -z "$(
 reset; mkdir -p "$GEMINI_HOME" "$GROK_HOME"
 install
 installed "$CLAUDE_HOME/CLAUDE.md"
-[[ -f "$CLAUDE_HOME/settings.json" && -d "$CLAUDE_HOME/skills/walkthrough" && -x "$CLAUDE_HOME/statuslines/statusline.sh" ]] || fail "incomplete claude install"
+[[ -f "$CLAUDE_HOME/settings.json" && -d "$CLAUDE_HOME/skills/review-pr" && -x "$CLAUDE_HOME/statuslines/statusline.sh" ]] || fail "incomplete claude install"
 absent "$gemini_rules" "$grok_rules"
 omits 'install for which tool?'
 install

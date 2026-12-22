@@ -77,7 +77,6 @@ overwritten, so edit the source here, not the copy.
 | Path | Tier | Loads |
 |---|---|---|
 | `claude-rules/global-rules.md` | always-on | every session, installed as `~/.claude/CLAUDE.md` or the other tool's equivalent |
-| `claude-skills/walkthrough` | on demand | before a PR; "walk me through it" |
 | `claude-skills/review-pr` | on demand | "review PR #n" |
 | `claude-skills/issues` | on demand | "work on #n", "file an issue" |
 | `claude-skills/delete-comments` | on demand | "delete comments in <path>"; installs a per-repo comment ratchet |
@@ -99,7 +98,6 @@ say something, this table decides which does.
 |---|---|
 | Every rule an agent follows in any session | `claude-rules/global-rules.md` |
 | Sorting existing comments; the per-repo comment ratchet and its exemptions | `claude-skills/delete-comments` |
-| Pre-PR walkthrough and interview | `claude-skills/walkthrough` |
 | Picking up, filing and cross-referencing issues; labels; assignment | `claude-skills/issues` |
 | Severity bar for someone else's PR | `claude-skills/review-pr` |
 | Reconciling device drift from this repo | `.claude/skills/config-drift` |
