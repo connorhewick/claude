@@ -36,6 +36,7 @@ manifest="$dest/.claude-config-manifest"
 global_source="$here/claude-rules/global-rules.md"
 settings_source="$here/claude-settings/settings.json"
 statusline_source="$here/claude-settings/statusline.sh"
+hook="hooks/check-worktree-location.sh"
 live_settings="$dest/settings.json"
 # Separate from $manifest, whose every line is a path the prune step may `rm -rf`.
 settings_manifest="$dest/.claude-config-settings-keys"
@@ -156,13 +157,14 @@ fi
 # --- what this install will place, as paths relative to $dest -----------------------------
 planned=("CLAUDE.md")
 for d in "$here/claude-skills/"*/; do planned+=("skills/$(basename "$d")"); done
-planned+=("statuslines/statusline.sh")
+planned+=("statuslines/statusline.sh" "$hook")
 
 source_of() {
   case "$1" in
     CLAUDE.md) printf '%s' "$global_source" ;;
     skills/*) printf '%s' "$here/claude-skills/${1#skills/}" ;;
     statuslines/statusline.sh) printf '%s' "$statusline_source" ;;
+    "$hook") printf '%s' "$here/claude-$hook" ;;
   esac
 }
 
@@ -197,7 +199,7 @@ fi
 current='{}'
 # A symlinked file (a dotfiles setup) would be replaced by a regular one on write, and `cp -p`
 # would back up the link rather than its content.
-for linked in "$live_settings" "$dest/statuslines/statusline.sh"; do
+for linked in "$live_settings" "$dest/statuslines/statusline.sh" "$dest/$hook"; do
   if [[ -L "$linked" ]]; then
     say "$linked is a symlink; point CLAUDE_HOME at the real directory or replace the link, then rerun"
     exit 1
@@ -210,12 +212,13 @@ if [[ -e "$live_settings" ]]; then
   fi
 fi
 
-# statusLine.command is stored relative to the config directory, so the repo names no home
-# directory and the same file installs for any user, CLAUDE_HOME included. Claude Code runs the
-# command through a shell, so the absolute path is quoted.
+# statusLine and hook commands are stored relative to the config directory, so the repo names no home
+# directory and the same file installs for any user, CLAUDE_HOME included. Claude Code runs these
+# commands through a shell, so the absolute path is quoted.
 quoted_dest="$(printf '%q' "$dest")"
 want="$(jq -c --arg dest "$quoted_dest" \
-  'if ((.statusLine? // {}) | .command? // "") != "" then .statusLine.command = ($dest + "/" + .statusLine.command) else . end' \
+  'if ((.statusLine? // {}) | .command? // "") != "" then .statusLine.command = ($dest + "/" + .statusLine.command) else . end
+   | if has("hooks") then .hooks[][].hooks[].command |= ($dest + "/" + .) else . end' \
   "$settings_source")"
 
 owned=()
@@ -281,7 +284,7 @@ fi
 # --- back up whatever is about to change --------------------------------------------------
 # A rerun that changes nothing backs nothing up, or ~/.claude/.backups grows on every run.
 existing=()
-for path in "CLAUDE.md" "rules" "skills" "statuslines" "settings.json"; do
+for path in "CLAUDE.md" "rules" "skills" "statuslines" "hooks" "settings.json"; do
   [[ -e "$dest/$path" ]] && existing+=("$path")
 done
 
@@ -299,7 +302,7 @@ for old in "${pruned[@]+"${pruned[@]}"}"; do run rm -rf "$dest/$old"; done
 
 # A skill directory is replaced, not merged into: `cp -R` over an existing directory keeps
 # any file the new version deleted.
-run mkdir -p "$dest/skills" "$dest/statuslines"
+run mkdir -p "$dest/skills" "$dest/statuslines" "$dest/hooks"
 run cp "$global_source" "$dest/CLAUDE.md"
 for d in "$here/claude-skills/"*/; do
   name="$(basename "$d")"
@@ -308,6 +311,8 @@ for d in "$here/claude-skills/"*/; do
 done
 run cp "$statusline_source" "$dest/statuslines/statusline.sh"
 run chmod +x "$dest/statuslines/statusline.sh"
+run cp "$here/claude-$hook" "$dest/$hook"
+run chmod +x "$dest/$hook"
 
 # Written beside the target and renamed over it, so an interrupted run never leaves a
 # truncated settings.json; 600 because the file also holds permissions and env.
@@ -333,7 +338,7 @@ write_rules_copies
 if $dry_run; then
   say "dry run: nothing written"
 else
-  say "installed to $dest: CLAUDE.md, skills, the status line, ${#owned[@]} settings keys"
+  say "installed to $dest: CLAUDE.md, skills, the status line, the hook, ${#owned[@]} settings keys"
 fi
 
 # --- rule files and skills this bundle does not own ----------------------------------------

@@ -2,7 +2,7 @@
 
 Portable Claude Code defaults: one always-on `CLAUDE.md`, skills for the
 procedures, and the user-settings keys every device should share (plugins, model preferences,
-UI, the status line). Stack-agnostic — nothing names a language or framework. Installing for Claude
+UI, the status line, hooks). Stack-agnostic — nothing names a language or framework. Installing for Claude
 Code needs `jq`: `/usr/bin/jq` on macOS 26, preinstalled in the Claude Code cloud image,
 `brew install jq` elsewhere.
 
@@ -16,7 +16,7 @@ Code needs `jq`: `/usr/bin/jq` on macOS 26, preinstalled in the Claude Code clou
 
 | Target | Installs | Into |
 |---|---|---|
-| `claude` | everything: rules, skills, status line, settings keys | `$CLAUDE_HOME`, else `$CLAUDE_CONFIG_DIR`, else `~/.claude` |
+| `claude` | everything: rules, skills, status line, hooks, settings keys | `$CLAUDE_HOME`, else `$CLAUDE_CONFIG_DIR`, else `~/.claude` |
 | `antigravity` | the global rules, as `GEMINI.md` | `$GEMINI_HOME`, else `~/.gemini` |
 | `grok` | the global rules, as `AGENTS.md` | `$GROK_HOME`, else `~/.grok` |
 | `cursor` | nothing; says where to paste the global rules | |
@@ -34,7 +34,7 @@ With no `--target`, a terminal gets the menu, where Enter means `claude`; a scri
 ### Claude Code
 
 The `claude` target copies `claude-rules/global-rules.md` to `~/.claude/CLAUDE.md`, the skills to
-`~/.claude/skills/` and the status line to `~/.claude/statuslines/`, writes the keys in
+`~/.claude/skills/`, the status line to `~/.claude/statuslines/` and the hook to `~/.claude/hooks/`, writes the keys in
 `claude-settings/settings.json` into `~/.claude/settings.json`, and does what a plain copy does not:
 
 - **Backs up** whatever is already at those paths, to `~/.claude/.backups/<timestamp>/`, before
@@ -82,6 +82,7 @@ overwritten, so edit the source here, not the copy.
 | `claude-skills/delete-comments` | on demand | "delete comments in <path>"; installs a per-repo comment ratchet |
 | `claude-settings/settings.json` | user settings | merged into `~/.claude/settings.json` by key |
 | `claude-settings/statusline.sh` | user settings | installed as `~/.claude/statuslines/statusline.sh` |
+| `claude-hooks/check-worktree-location.sh` | hook | around `Bash` and `EnterWorktree`; installed into `~/.claude/hooks/` |
 | `.claude/skills/config-drift` | repo skill, not installed | "does my setup differ from the repo", in this checkout |
 | `CLAUDE.md` | not installed | sessions opened in this repo — how to work on the bundle |
 
@@ -100,6 +101,7 @@ say something, this table decides which does.
 | Sorting existing comments; the per-repo comment ratchet and its exemptions | `claude-skills/delete-comments` |
 | Picking up, filing and cross-referencing issues; labels; assignment | `claude-skills/issues` |
 | Severity bar for someone else's PR | `claude-skills/review-pr` |
+| Which worktree locations are reported | `claude-hooks/check-worktree-location.sh` |
 | Reconciling device drift from this repo | `.claude/skills/config-drift` |
 | What invoking a skill authorises (push, never merge) | that skill's preamble |
 | Editing this bundle: checks, reference form, skills' `allowed-tools`, naming commands | `CLAUDE.md` |

@@ -70,6 +70,32 @@
   "voiceEnabled": true,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|EnterWorktree",
+        "hooks": [
+          { "type": "command", "command": "hooks/check-worktree-location.sh" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|EnterWorktree",
+        "hooks": [
+          { "type": "command", "command": "hooks/check-worktree-location.sh" }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|EnterWorktree",
+        "hooks": [
+          { "type": "command", "command": "hooks/check-worktree-location.sh" }
+        ]
+      }
+    ]
+  },
   "statusLine": {
     "type": "command",
     "command": "statuslines/statusline.sh"
