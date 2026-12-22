@@ -16,6 +16,8 @@ takes `global-rules.md` alone. For `claude`:
   a time; `claude-settings/statusline.sh` goes to `~/.claude/statuslines/`. **This repo is
   public**: `check.sh` refuses a settings key outside its allowlist and any path named like a
   secret. Read a key's values before adding it to the allowlist.
+- `claude-hooks/check-worktree-location.sh` goes to `~/.claude/hooks/`. `install.sh` names each
+  hook it copies, and `claude-settings/settings.json` registers it as `hooks/<name>.sh`.
 - This file installs nowhere.
 
 ## Changing the bundle
@@ -23,7 +25,8 @@ takes `global-rules.md` alone. For `claude`:
 - **Run `./check.sh` after every edit.** It fails on a reference to a missing file, section or
   skill. `install.sh` won't install a tree
   that fails it.
-- **Run `./test-install.sh` after editing `install.sh`.** It installs into temp directories only.
+- **Run `./Tests/test-install.sh` after editing `install.sh`.** It installs into temp directories only.
+- **Run `./Tests/test-check-worktree-location.sh` after editing that hook.**
 - **Refer to a section by its heading**, as `` `global-rules.md` §Gates ``, never by number. A
   number keeps resolving after a reorder, to the wrong section; `check.sh` rejects it.
 - **A line earns a place in `global-rules.md`** only if a capable model could not work it out: a

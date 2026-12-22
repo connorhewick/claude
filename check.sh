@@ -91,7 +91,7 @@ done
 # and env, which can name private repos, hosts and tokens; a key joins the allowlist only
 # after its values have been read for that.
 settings="$here/claude-settings/settings.json"
-allowed_keys=" enabledPlugins extraKnownMarketplaces pluginConfigs advisorModel worktree voice voiceEnabled inputNeededNotifEnabled agentPushNotifEnabled statusLine "
+allowed_keys=" enabledPlugins extraKnownMarketplaces pluginConfigs advisorModel worktree voice voiceEnabled inputNeededNotifEnabled agentPushNotifEnabled statusLine hooks "
 if $skip_settings; then
   printf 'check: settings.json skipped\n'
 elif ! command -v jq >/dev/null 2>&1; then
@@ -119,11 +119,17 @@ else
   statusline="$(jq -r '(.statusLine? // {}) | (.command? // empty)' "$settings")"
   [[ -z "$statusline" || "$statusline" == "statuslines/statusline.sh" ]] \
     || fail "$(rel "$settings"): statusLine.command must be \`statuslines/statusline.sh\`, the path install.sh places"
+  while IFS= read -r command; do
+    [[ "$command" =~ ^hooks/[a-z-]+\.sh$ && -x "$here/claude-$command" ]] \
+      || fail "$(rel "$settings"): hook command \`$command\` must be an executable script in claude-hooks/, written hooks/<name>.sh"
+  done < <(jq -r '(.hooks? // {})[][].hooks[].command' "$settings")
 fi
-# The status line is code that runs on every device; nothing in it may name a home or a secret.
-if grep -nE '/Users/|/home/[a-z]|ghp_|github_pat_|sk-[A-Za-z0-9]|xox[bp]-|AKIA|://[^/ ]*@' "$here/claude-settings/statusline.sh" >/dev/null; then
-  fail "claude-settings/statusline.sh: names a home path or looks like it holds a credential"
-fi
+# The status line and hooks are code that runs on every device; nothing in it may name a home or a secret.
+for script in "$here/claude-settings/statusline.sh" "$here/claude-hooks/"*.sh; do
+  if grep -nE '/Users/|/home/[a-z]|ghp_|github_pat_|sk-[A-Za-z0-9]|xox[bp]-|AKIA|://[^/ ]*@' "$script" >/dev/null; then
+    fail "$(rel "$script"): names a home path or looks like it holds a credential"
+  fi
+done
 
 if ((failures)); then
   printf '\n%s check(s) failed\n' "$failures"

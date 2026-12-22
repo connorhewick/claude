@@ -2,7 +2,7 @@
 # Run install.sh against throwaway home directories, never the real ones.
 set -euo pipefail
 
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source_rules="$here/claude-rules/global-rules.md"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -31,6 +31,15 @@ absent "$gemini_rules" "$grok_rules"
 omits 'install for which tool?'
 install
 reports 'no changes:'
+# the installed hook command runs as written, from a directory with a space in its name
+hook_command="$(jq -r '.hooks.PostToolUse[0].hooks[0].command' "$CLAUDE_HOME/settings.json")"
+repo="$tmp/repo"; git init -q "$repo"; git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+hook_input() { printf '{"hook_event_name":"%s","tool_use_id":"install-test","cwd":"%s"}' "$1" "$repo"; }
+hook_input PreToolUse | TMPDIR="$tmp" sh -c "$hook_command" || fail "installed hook did not run"
+git -C "$repo" worktree add -q "$tmp/misplaced"
+status=0; out="$(hook_input PostToolUse | TMPDIR="$tmp" sh -c "$hook_command" 2>&1)" || status=$?
+((status == 2)) || fail "installed hook did not report a misplaced worktree"
+reports 'misplaced'
 
 # bad arguments stop before anything is written
 reset

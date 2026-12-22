@@ -50,6 +50,8 @@ A project's own instruction files beat these, except the rules under §Gates and
 
 - **Non-trivial work starts in one worktree**, off a freshly fetched default branch. Follow-up
   edits stay in it.
+- **A new worktree goes directly under the main checkout's worktree directory**, never inside
+  another worktree. From inside one, give the main checkout's full path.
 - **Split into more worktrees, branches or PRs only when I approve.** Propose the split, what goes
   in each and why, then wait. Sometimes I want several edits in one PR, sometimes strict separation.
 

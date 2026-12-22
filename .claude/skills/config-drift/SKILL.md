@@ -61,7 +61,8 @@ This repo is public, so before any repo edit show the user the exact text going 
 settings keys on `check.sh`'s allowlist and never widen it to make one fit. `pluginConfigs` can
 hold sensitive values: offer only Push or Leave for it, and never print or copy them. Show each
 `extraKnownMarketplaces` entry by name, since it can point at a private repo. Adopting
-`statusLine` keeps `command` as `statuslines/statusline.sh`, not the device's absolute path.
+`statusLine` or `hooks` keeps each `command` relative, such as `statuslines/statusline.sh`, not the
+device's absolute path.
 Adopting a plugin `<name>@<marketplace>` also adopts that marketplace's
 `extraKnownMarketplaces` entry when the device declares one and the repo does not.
 Read single keys of `settings.json` with `jq`, never the whole file.
@@ -87,4 +88,4 @@ Read single keys of `settings.json` with `jq`, never the whole file.
 5. Repeat the dry run and `plugin-state.sh`, report what still differs, and say that only a new
    session loads the change.
 
-After editing `plugin-state.sh`, run `./.claude/skills/config-drift/test-plugin-state.sh`.
+After editing `plugin-state.sh`, run `./Tests/test-plugin-state.sh`.
