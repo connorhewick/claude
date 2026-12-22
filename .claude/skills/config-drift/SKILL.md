@@ -88,4 +88,4 @@ Read single keys of `settings.json` with `jq`, never the whole file.
 5. Repeat the dry run and `plugin-state.sh`, report what still differs, and say that only a new
    session loads the change.
 
-After editing `plugin-state.sh`, run `./.claude/skills/config-drift/test-plugin-state.sh`.
+After editing `plugin-state.sh`, run `./Tests/test-plugin-state.sh`.

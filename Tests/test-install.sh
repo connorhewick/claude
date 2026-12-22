@@ -2,7 +2,7 @@
 # Run install.sh against throwaway home directories, never the real ones.
 set -euo pipefail
 
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source_rules="$here/claude-rules/global-rules.md"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

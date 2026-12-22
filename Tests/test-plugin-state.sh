@@ -2,7 +2,7 @@
 # Run plugin-state.sh against a throwaway repo and device directory.
 set -euo pipefail
 
-script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/plugin-state.sh"
+script="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.claude/skills/config-drift" && pwd)/plugin-state.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 

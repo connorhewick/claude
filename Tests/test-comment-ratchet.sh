@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ratchet="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/comment-ratchet.sh"
+ratchet="$(cd "$(dirname "${BASH_SOURCE[0]}")/../claude-skills/delete-comments" && pwd)/comment-ratchet.sh"
 repo="$(mktemp -d)"
 trap 'rm -rf "$repo"' EXIT
 failures=0

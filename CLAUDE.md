@@ -25,7 +25,7 @@ takes `global-rules.md` alone. For `claude`:
 - **Run `./check.sh` after every edit.** It fails on a reference to a missing file, section or
   skill. `install.sh` won't install a tree
   that fails it.
-- **Run `./test-install.sh` after editing `install.sh`.** It installs into temp directories only.
+- **Run `./Tests/test-install.sh` after editing `install.sh`.** It installs into temp directories only.
 - **Run `./Tests/test-check-worktree-location.sh` after editing that hook.**
 - **Refer to a section by its heading**, as `` `global-rules.md` §Gates ``, never by number. A
   number keeps resolving after a reorder, to the wrong section; `check.sh` rejects it.

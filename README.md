@@ -84,6 +84,7 @@ overwritten, so edit the source here, not the copy.
 | `claude-settings/statusline.sh` | user settings | installed as `~/.claude/statuslines/statusline.sh` |
 | `claude-hooks/check-worktree-location.sh` | hook | around `Bash` and `EnterWorktree`; installed into `~/.claude/hooks/` |
 | `.claude/skills/config-drift` | repo skill, not installed | "does my setup differ from the repo", in this checkout |
+| `Tests/` | not installed | run by hand after editing what each one covers |
 | `CLAUDE.md` | not installed | sessions opened in this repo — how to work on the bundle |
 
 **The always-on tier is the budget worth watching**, and `install.sh` measures it on every run
