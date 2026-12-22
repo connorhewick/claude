@@ -34,19 +34,22 @@
       "source": {
         "source": "github",
         "repo": "cursor/plugins"
-      }
+      },
+      "autoUpdate": true
     },
     "diagram-design": {
       "source": {
         "source": "github",
         "repo": "cathrynlavery/diagram-design"
-      }
+      },
+      "autoUpdate": true
     },
     "egm": {
       "source": {
         "source": "github",
         "repo": "google/elephant-goldfish-model"
-      }
+      },
+      "autoUpdate": true
     }
   },
   "pluginConfigs": {
