@@ -16,7 +16,7 @@ ticket on a public repo.
 
 ## 1. Checking it is ready
 
-Run this first on every pick-up.
+Run this first on every pick-up, except when resuming your own branch.
 
 - **Read the whole issue with its comments**
   (`gh issue view <n> --json title,body,state,labels,assignees,milestone,comments`). A later
@@ -26,7 +26,8 @@ Run this first on every pick-up.
 - **If it is closed or assigned to someone else, stop and ask** before any verdict.
 - **Search for existing work by the number**: `git branch -a --list '*<n>*'` and
   `gh pr list --search <n> --state all`. An issue already branched wants resuming, not restarting;
-  Confirm each hit is about this issue; for a branch that isn't yours, follow `CLAUDE.md` §Gates.
+  Confirm each hit is about this issue. If the branch is yours, resume it and skip the rest of this
+  check; if not, follow `CLAUDE.md` §Gates.
 - **Report each item as present or missing**, with what was found:
   - a title that says what changes, not which component is involved;
   - acceptance criteria, usually in a comment rather than the body, each checkable as met or not (a
@@ -51,7 +52,7 @@ Run this first on every pick-up.
 
 ## 2. Picking one up
 
-Only after the check says ready.
+Only after the check says ready, or when resuming your own branch.
 
 - **Assign it to yourself when you branch**, not at commit time, so no one else picks it up. If
   it already has an assignee, stop and ask.
