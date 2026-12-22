@@ -5,7 +5,7 @@ description: >
   record, then delete, file or move each one and install a ratchet that stops the count rising.
   Use when the user says "delete comments", "clean up comments", "/delete-comments <path>", or
   asks how many lines deleting all comments would shed. Not for a single comment met
-  while editing (`code.md` §Add no comments covers that).
+  while editing (the user-level `CLAUDE.md` §Code and tests covers that).
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/comment-ratchet.sh *), Bash(./scripts/comment-ratchet.sh *), Bash(cp ${CLAUDE_SKILL_DIR}/comment-ratchet.sh *), Bash(git *), Bash(gh issue *), Bash(gh label list *), Bash(gh pr create *), Read, Edit, Write, Grep, Glob, AskUserQuestion
 ---
 
@@ -40,7 +40,7 @@ template literals, and skips `.vue` and `.svelte`. A false positive in `list` ge
    A project that generates API docs from doc comments, or mandates file headers, beats this
    skill: stop and ask which comments are in scope.
 2. **Branch `chore/delete-comments-<scope-slug>`** in a worktree off a freshly fetched default
-   branch (`session-hygiene.md`). Note the base commit's SHA: issue links point at it.
+   branch. Note the base commit's SHA: issue links point at it.
 3. **Measure before touching anything**: `comment-ratchet.sh estimate` for the whole repo, and
    again with the scope as a path. The whole-repo `lines shed` is the answer to "how many lines
    would deleting every comment shed"; keep both numbers for the report.
@@ -49,7 +49,7 @@ template literals, and skips `.vue` and `.svelte`. A false positive in `list` ge
 
 `comment-ratchet.sh list <scope>` prints every counted comment line. Consecutive lines are one
 comment. Read each with the code around it; the text alone can't tell a decision from an excuse.
-Over a few hundred comments, fan out by directory (`session-hygiene.md` §Subagents and fan-out),
+Over a few hundred comments, fan out by directory (`CLAUDE.md` §Subagents),
 give each agent this table, and spot-check what comes back.
 
 | Type | It is this when | Action |
@@ -72,9 +72,9 @@ One commit per concern: deletions, excuses, decision records, the ratchet.
   show the user the titles to be filed and the counts per type; file on their yes. The body names
   the implementation, links `file:line` at the base commit, quotes the deleted comment, and says
   what a fix would change. Then delete the comment; the commit message lists the issues.
-- **Decision record**: a path-scoped rule in the target repo's `.claude/rules/`, in the form
-  `rules-authoring.md` gives and scoped to the files the decision governs, so it loads when that
-  code is read (`global-rules.md` §Decisions). Group decisions about the same files into one
+- **Decision record**: a path-scoped rule in the target repo's `.claude/rules/`: a heading that
+  states the ruling, the rule, and why with its date, scoped to the files it governs so it loads
+  when that code is read (`CLAUDE.md` §Code and tests). Group decisions about the same files into one
   rule. A repo whose own `CLAUDE.md` or rules send decisions to an ADR folder gets one there, in
   its format. Then delete the comment.
 

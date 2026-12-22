@@ -6,10 +6,12 @@ governed by whatever `~/.claude/` holds, which is what `install.sh` last copied 
 
 ## Where things install
 
-- `claude-rules/global-rules.md` becomes `~/.claude/CLAUDE.md`. It is not a rule: `install.sh`
-  skips it when copying `claude-rules/`, and it carries no frontmatter.
-- Every other `claude-rules/*.md` goes to `~/.claude/rules/`; each `claude-skills/<name>/`
-  replaces `~/.claude/skills/<name>/`.
+`install.sh --target` selects the tool; `README.md` lists them. Every target but `claude`
+takes `global-rules.md` alone. For `claude`:
+
+- `claude-rules/global-rules.md` becomes `~/.claude/CLAUDE.md`. It carries no frontmatter and names
+  no tool's commands.
+- Each `claude-skills/<name>/` replaces `~/.claude/skills/<name>/`.
 - `claude-settings/settings.json` is merged into `~/.claude/settings.json` one top-level key at
   a time; `claude-settings/statusline.sh` goes to `~/.claude/statuslines/`. **This repo is
   public**: `check.sh` refuses a settings key outside its allowlist and any path named like a
@@ -19,12 +21,14 @@ governed by whatever `~/.claude/` holds, which is what `install.sh` last copied 
 ## Changing the bundle
 
 - **Run `./check.sh` after every edit.** It fails on a reference to a missing file, section or
-  skill; and on frontmatter that would make a rule always-on. `install.sh` won't install a tree
+  skill. `install.sh` won't install a tree
   that fails it.
-- **Refer to a section by its heading**, as `` `code.md` §Debugging ``, never by number. A
+- **Run `./test-install.sh` after editing `install.sh`.** It installs into temp directories only.
+- **Refer to a section by its heading**, as `` `global-rules.md` §Gates ``, never by number. A
   number keeps resolving after a reorder, to the wrong section; `check.sh` rejects it.
-- **Adding a rule**: `rules-authoring.md` loads when a file in `claude-rules/` is read, and
-  decides whether it is a new file or a section in an existing one.
+- **A line earns a place in `global-rules.md`** only if a capable model could not work it out: a
+  preference, an approval gate, an environment fact, with its reason where that isn't obvious.
+  Keep the file near 100 lines and 6 KB, and re-check each line at a major model release.
 - **Adding a fact another file already states**: don't. Add a pointer.
 - **A skill's `allowed-tools` is a permission grant, not a sandbox**: it pre-approves those
   tools for the invoking turn so they don't prompt, and every other tool stays callable
@@ -36,5 +40,5 @@ governed by whatever `~/.claude/` holds, which is what `install.sh` last copied 
   leave it.
 - **A change reaches sessions only after `./install.sh` and a new session.** Confirm with
   `/context` there; this session keeps what it loaded at start.
-- Without an `origin` remote, branch from local `main`; the fetch in `session-hygiene.md` has
+- Without an `origin` remote, branch from local `main`; the worktree fetch has
   nothing to talk to.

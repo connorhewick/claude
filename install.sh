@@ -1,9 +1,21 @@
 #!/usr/bin/env bash
-# Install this bundle into ~/.claude.
+# Install this bundle for one or more tools.
 #
-# What this does that a plain `cp` does not:
+#   --target claude        the whole bundle, into ~/.claude (the default)
+#   --target antigravity   the global rules only, as ~/.gemini/GEMINI.md
+#   --target grok          the global rules only, as ~/.grok/AGENTS.md
+#   --target cursor        writes nothing; says where to paste the global rules
+#   --target all           claude, antigravity and grok
+#
+# Targets combine: `--target claude,grok` or a repeated `--target`. With none given, a terminal
+# gets a menu and anything else gets claude. A rules-only target never overwrites a file this
+# bundle did not write.
+#
+# What this does that a plain `cp` does not, for every target:
 #   - refuses to install a tree that fails check.sh;
-#   - warns when the checkout is not on the default branch, since that installs unmerged config;
+#   - warns when the checkout is not on the default branch, since that installs unmerged config.
+#
+# And for the claude target:
 #   - backs up whatever is already there, before writing anything;
 #   - removes files a previous install of THIS bundle put there and this one no longer has,
 #     so deleting a rule from the repo actually deletes it from the machine;
@@ -28,11 +40,55 @@ live_settings="$dest/settings.json"
 # Separate from $manifest, whose every line is a path the prune step may `rm -rf`.
 settings_manifest="$dest/.claude-config-settings-keys"
 dry_run=false
-[[ "${1:-}" == "--dry-run" ]] && dry_run=true
+targets=()
 
 say() { printf '%s\n' "$*"; }
 run() { if $dry_run; then say "  would: $*"; else "$@"; fi; }
 in_list() { local needle="$1" item; shift; for item in "$@"; do [[ "$item" == "$needle" ]] && return 0; done; return 1; }
+
+refuse_arguments() {
+  say "$1"
+  say "usage: ./install.sh [--dry-run] [--target claude|antigravity|grok|cursor|all[,...]]..."
+  exit 2
+}
+
+add_targets() {
+  local names name
+  IFS=', ' read -r -a names <<<"$1"
+  ((${#names[@]})) || refuse_arguments "--target needs a name"
+  for name in "${names[@]}"; do
+    case "$name" in
+      claude|antigravity|grok|cursor) targets+=("$name") ;;
+      all) targets+=(claude antigravity grok) ;;
+      *) refuse_arguments "unknown target '$name'" ;;
+    esac
+  done
+}
+
+choose_targets() {
+  local menu=(claude antigravity grok cursor all) picks pick i
+  say "install for which tool?"
+  for i in "${!menu[@]}"; do say "  $((i + 1))) ${menu[i]}"; done
+  if ! IFS=', ' read -r -p "number, or several separated by commas [1]: " -a picks; then
+    say ""
+    say "no target chosen; nothing written"
+    exit 1
+  fi
+  for pick in "${picks[@]+"${picks[@]}"}"; do
+    [[ "$pick" =~ ^[1-5]$ ]] || refuse_arguments "'$pick' is not on the menu"
+    add_targets "${menu[pick - 1]}"
+  done
+}
+
+while (($#)); do
+  case "$1" in
+    --dry-run) dry_run=true; shift ;;
+    --target) (($# > 1)) || refuse_arguments "--target needs a name"; add_targets "$2"; shift 2 ;;
+    *) refuse_arguments "unknown argument '$1'" ;;
+  esac
+done
+if ((${#targets[@]} == 0)) && [[ -t 0 ]]; then choose_targets; fi
+((${#targets[@]})) || targets=(claude)
 
 # Claude Code reads only `paths` from a rule's frontmatter. A rule with frontmatter but no
 # `paths` key, or with frontmatter that never closes, loads in every session.
@@ -43,13 +99,10 @@ has_paths() {
        END { exit !(found && closed) }' "$1"
 }
 
-bundle_rules=()
-for f in "$here/claude-rules/"*.md; do
-  [[ "$f" == "$global_source" ]] || bundle_rules+=("$f")
-done
-
 # --- refuse a tree that fails its own checks ----------------------------------------------
-if ! "$here/check.sh"; then
+check=("$here/check.sh")
+in_list claude "${targets[@]}" || check+=(--skip-settings)
+if ! "${check[@]}"; then
   say "check.sh failed; fix the bundle before installing"
   exit 1
 fi
@@ -62,16 +115,52 @@ if [[ -n "$branch" && "$branch" != "$default_branch" ]]; then
   say "warning: installing from '$branch', not '$default_branch' — every session gets unmerged config"
 fi
 
+# --- targets that take only the global rules ----------------------------------------------
+rules_copies=()
+for target in antigravity grok; do
+  in_list "$target" "${targets[@]}" || continue
+  case "$target" in
+    antigravity) rules_copy="${GEMINI_HOME:-$HOME/.gemini}/GEMINI.md" ;;
+    grok) rules_copy="${GROK_HOME:-$HOME/.grok}/AGENTS.md" ;;
+  esac
+  if [[ -e "$rules_copy" || -L "$rules_copy" ]] && ! head -1 "$rules_copy" 2>/dev/null | grep -q 'claude-config bundle'; then
+    say "$target: $rules_copy is not from this bundle; left alone"
+  elif cmp -s "$global_source" "$rules_copy"; then
+    say "$target: no changes, $rules_copy already matches this bundle"
+  else
+    say "$target: to write $rules_copy"
+    rules_copies+=("$rules_copy")
+  fi
+done
+
+if in_list cursor "${targets[@]}"; then
+  say "cursor: it has no global rules file; paste $global_source into User Rules"
+fi
+
+write_rules_copies() {
+  local rules_copy
+  for rules_copy in "${rules_copies[@]+"${rules_copies[@]}"}"; do
+    run mkdir -p "$(dirname "$rules_copy")"
+    [[ ! -e "$rules_copy" ]] || run cp "$rules_copy" "$rules_copy.bak"
+    run cp "$global_source" "$rules_copy"
+    $dry_run || say "wrote $rules_copy"
+  done
+}
+
+if ! in_list claude "${targets[@]}"; then
+  write_rules_copies
+  if $dry_run; then say "dry run: nothing written"; fi
+  exit 0
+fi
+
 # --- what this install will place, as paths relative to $dest -----------------------------
 planned=("CLAUDE.md")
-for f in "${bundle_rules[@]}"; do planned+=("rules/$(basename "$f")"); done
 for d in "$here/claude-skills/"*/; do planned+=("skills/$(basename "$d")"); done
 planned+=("statuslines/statusline.sh")
 
 source_of() {
   case "$1" in
     CLAUDE.md) printf '%s' "$global_source" ;;
-    rules/*) printf '%s' "$here/claude-rules/${1#rules/}" ;;
     skills/*) printf '%s' "$here/claude-skills/${1#skills/}" ;;
     statuslines/statusline.sh) printf '%s' "$statusline_source" ;;
   esac
@@ -210,9 +299,8 @@ for old in "${pruned[@]+"${pruned[@]}"}"; do run rm -rf "$dest/$old"; done
 
 # A skill directory is replaced, not merged into: `cp -R` over an existing directory keeps
 # any file the new version deleted.
-run mkdir -p "$dest/rules" "$dest/skills" "$dest/statuslines"
+run mkdir -p "$dest/skills" "$dest/statuslines"
 run cp "$global_source" "$dest/CLAUDE.md"
-for f in "${bundle_rules[@]}"; do run cp "$f" "$dest/rules/"; done
 for d in "$here/claude-skills/"*/; do
   name="$(basename "$d")"
   run rm -rf "$dest/skills/$name"
@@ -240,10 +328,12 @@ if ! $dry_run; then
   printf '%s\n' "${owned[@]}" > "$settings_manifest"
 fi
 
+write_rules_copies
+
 if $dry_run; then
-  say "dry run: nothing written to $dest"
+  say "dry run: nothing written"
 else
-  say "installed to $dest: CLAUDE.md, $((${#planned[@]} - 1)) rules, skills and the status line, ${#owned[@]} settings keys"
+  say "installed to $dest: CLAUDE.md, skills, the status line, ${#owned[@]} settings keys"
 fi
 
 # --- rule files and skills this bundle does not own ----------------------------------------
@@ -293,9 +383,6 @@ fi
 # what will load from $dest — including rules this bundle does not own, which is the case where
 # a budget most often goes wrong.
 always_on=("$global_source")
-for f in "${bundle_rules[@]}"; do
-  has_paths "$f" || always_on+=("$f")
-done
 always_on+=("${foreign_always_on[@]+"${foreign_always_on[@]}"}")
 
 say ""

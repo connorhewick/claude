@@ -1,28 +1,42 @@
 # claude-config
 
-Portable Claude Code defaults: one always-on `CLAUDE.md`, a set of rules, skills for the
+Portable Claude Code defaults: one always-on `CLAUDE.md`, skills for the
 procedures, and the user-settings keys every device should share (plugins, model preferences,
-UI, the status line). Stack-agnostic — nothing names a language or framework. Needs `jq`: `/usr/bin/jq`
-on macOS 26, preinstalled in the Claude Code cloud image, `brew install jq` elsewhere.
+UI, the status line). Stack-agnostic — nothing names a language or framework. Installing for Claude
+Code needs `jq`: `/usr/bin/jq` on macOS 26, preinstalled in the Claude Code cloud image,
+`brew install jq` elsewhere.
 
 ## Install
 
 ```sh
-./install.sh --dry-run   # print the plan, write nothing
-./install.sh             # check, back up, install, prune, report
+./install.sh                           # choose the tool from a menu, then install
+./install.sh --target claude,grok      # skip the menu; --target can also be repeated
+./install.sh --dry-run --target all    # print the plan, write nothing
 ```
 
-It installs into `$CLAUDE_HOME`, else `$CLAUDE_CONFIG_DIR`, else `~/.claude`.
+| Target | Installs | Into |
+|---|---|---|
+| `claude` | everything: rules, skills, status line, settings keys | `$CLAUDE_HOME`, else `$CLAUDE_CONFIG_DIR`, else `~/.claude` |
+| `antigravity` | the global rules, as `GEMINI.md` | `$GEMINI_HOME`, else `~/.gemini` |
+| `grok` | the global rules, as `AGENTS.md` | `$GROK_HOME`, else `~/.grok` |
+| `cursor` | nothing; says where to paste the global rules | |
+| `all` | `claude`, `antigravity` and `grok` | |
 
-`install.sh` copies `claude-rules/global-rules.md` to `~/.claude/CLAUDE.md`, the other rules to
-`~/.claude/rules/`, the skills to `~/.claude/skills/` and the status line to
-`~/.claude/statuslines/`, writes the keys in `claude-settings/settings.json` into
-`~/.claude/settings.json`, and does what a plain copy does not:
+With no `--target`, a terminal gets the menu, where Enter means `claude`; a script or an agent gets
+`claude` without a prompt. To try an install somewhere scratch, set `CLAUDE_HOME`, `GEMINI_HOME` and
+`GROK_HOME`. Whatever the target, `install.sh`:
 
 - **Runs `check.sh` first** and refuses to install on a failure: a dangling file, section or
-  skill reference, or frontmatter that would silently make a rule always-on.
+  skill reference.
 - **Warns when the checkout is not on the default branch**, because that installs unmerged
   config into every session on the machine.
+
+### Claude Code
+
+The `claude` target copies `claude-rules/global-rules.md` to `~/.claude/CLAUDE.md`, the skills to
+`~/.claude/skills/` and the status line to `~/.claude/statuslines/`, writes the keys in
+`claude-settings/settings.json` into `~/.claude/settings.json`, and does what a plain copy does not:
+
 - **Backs up** whatever is already at those paths, to `~/.claude/.backups/<timestamp>/`, before
   writing anything.
 - **Prunes** what a previous install of this bundle placed and this one no longer has, using the
@@ -46,17 +60,23 @@ It also prints the measured always-on budget and the slash commands the bundle n
 **new** session: `/context` to confirm what loaded, `/doctor` to check the setup. A running
 session does not pick up changed configuration.
 
+### Other tools
+
+`claude-rules/global-rules.md` names no tool's commands, so the other targets install it alone. They
+create the tool's directory if it is missing, and report and leave alone a rules file whose first
+line does not carry this bundle's marker. A file with the marker is copied to `<name>.bak` and then
+overwritten, so edit the source here, not the copy.
+
+- **Grok Build**: its docs put global rules in `~/.grok/`; the `AGENTS.md` filename there is
+  inferred, not documented. It also reads `CLAUDE.md` files, and whether that includes the user-level
+  one is untested. Confirm what loaded with `grok inspect`.
+- **Cursor**: it has no global rules file. Paste the rules into User Rules.
+
 ## Layout
 
 | Path | Tier | Loads |
 |---|---|---|
-| `claude-rules/global-rules.md` | always-on | every session, installed as `~/.claude/CLAUDE.md` |
-| `claude-rules/security.md` | always-on | every session |
-| `claude-rules/session-hygiene.md` | always-on | every session |
-| `claude-rules/code.md` | path-scoped | a code file is read |
-| `claude-rules/testing.md` | path-scoped | a test file is read |
-| `claude-rules/contracts.md` | path-scoped | a contract, migration or schema file is read |
-| `claude-rules/rules-authoring.md` | path-scoped | a rule file, a `CLAUDE.md` or an `AGENTS.md` is read |
+| `claude-rules/global-rules.md` | always-on | every session, installed as `~/.claude/CLAUDE.md` or the other tool's equivalent |
 | `claude-skills/walkthrough` | on demand | before a PR; "walk me through it" |
 | `claude-skills/review-pr` | on demand | "review PR #n" |
 | `claude-skills/issues` | on demand | "work on #n", "file an issue" |
@@ -68,8 +88,7 @@ session does not pick up changed configuration.
 
 **The always-on tier is the budget worth watching**, and `install.sh` measures it on every run
 rather than this file carrying a number that drifts. Before adding anything to it, ask whether
-the fact shapes *every* session, or only sessions that touch certain files (a rule) or run a
-certain procedure (a skill).
+the fact shapes *every* session, or only sessions that run a certain procedure (a skill).
 
 ## Ownership
 
@@ -78,20 +97,12 @@ say something, this table decides which does.
 
 | Fact | Owner |
 |---|---|
-| Generated-document contents (table of contents) | `claude-rules/global-rules.md` §Generated documents |
-| Code design, errors, concurrency, logging; naming and plain syntax | `claude-rules/code.md` |
-| No new comments, and where their content goes instead; debugging | `claude-rules/code.md` |
+| Every rule an agent follows in any session | `claude-rules/global-rules.md` |
 | Sorting existing comments; the per-repo comment ratchet and its exemptions | `claude-skills/delete-comments` |
-| What earns a test, test shape, determinism, flakes | `claude-rules/testing.md` |
-| Published-contract, breaking-change and migration rules | `claude-rules/contracts.md` |
-| `/security-review` trigger list; secrets; production data | `claude-rules/security.md` |
-| Repository-state checks; unrecognised commits; when to start fresh | `claude-rules/session-hygiene.md` |
-| Rule-file form, scoping, reversal, file-versus-section | `claude-rules/rules-authoring.md` |
 | Pre-PR walkthrough and interview | `claude-skills/walkthrough` |
 | Picking up, filing and cross-referencing issues; labels; assignment | `claude-skills/issues` |
 | Severity bar for someone else's PR | `claude-skills/review-pr` |
 | Reconciling device drift from this repo | `.claude/skills/config-drift` |
-| Model tier, agent shape, fan-out cost, verifying what comes back, integration branches | `claude-rules/session-hygiene.md` §Subagents and fan-out |
 | What invoking a skill authorises (push, never merge) | that skill's preamble |
 | Editing this bundle: checks, reference form, skills' `allowed-tools`, naming commands | `CLAUDE.md` |
 | Which plugins, marketplaces, model and UI preferences every device shares | `claude-settings/settings.json` |

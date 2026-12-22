@@ -1,110 +1,103 @@
-<!--
-  Portable engineering defaults. Stack-agnostic: nothing here names a language or framework.
-  The source is claude-rules/global-rules.md in the claude-config bundle, installed as
-  ~/.claude/CLAUDE.md. README.md there has the install steps, the load budget and the ownership
-  map; install.sh applies them and lists every command this bundle names.
-  HTML comments are stripped before this file enters context, so this note is free.
--->
+<!-- claude-config bundle: edit claude-rules/global-rules.md in that repo, not this copy. -->
 
 # Engineering defaults
 
-A project's own `CLAUDE.md`, `AGENTS.md` or `.claude/rules/` beats everything below.
+A project's own instruction files beat these, except the rules under §Gates and §Secrets and data.
 
-## How I work
+## Working
 
-- **Plan first on non-trivial work** (three or more steps, or an architectural choice): restate
-  the goal in two sentences, list each ambiguity as an open question instead of picking silently,
-  present an ordered checklist, and resolve the questions before the first edit.
-- **Skip the plan when no decision is mine to make** — an obvious fix, a lint cleanup, a rename,
-  however many edits.
-- **Read the code around the change first.** Match its naming, error reporting, module shape and
-  test style, or say why this change should break them: a better pattern in one file is a third
-  convention.
+- **Plan first when a decision is mine to make**: the goal, the open questions, the steps. Resolve
+  the questions before the first edit. An obvious fix needs no plan.
+- **Diagnose before fixing.** A fix with no named cause is not a fix.
 - **If the approach stops working, stop and re-plan.**
-- **Diagnose a failure before fixing it.** A fix with no named cause is not a fix.
-  `code.md` §Debugging has the procedure.
-- **Non-trivial work starts in its own worktree**, off a freshly fetched default branch, before
-  the first edit. A mechanical fix that skips the plan may skip this too.
-- **Read the tree before touching it.** Uncommitted changes you didn't make, or a branch you
-  didn't create, are someone else's work: don't revert, switch away from, or build on them.
-  Checks: `session-hygiene.md`.
-- **Never `git stash`** — the stack is shared by every worktree. Set work aside as a WIP commit
-  on your own branch, the one commit permitted without being asked.
+- **Match the surrounding code**, or say why this change should break with it.
+- **Done means checks pass, acceptance criteria are met and you have seen the change work.**
+  Compiling is not working. Shipping also needs my review; never treat that as given.
+- **Finish the whole task.** If part is blocked, do the rest and say what was left and why.
+  Scaling the work down is my call.
+- Before non-trivial work is called done, walk me through the decisions you made for me.
 
 ## Talking to me
 
 - **Terse.** Length matches the task, not the effort spent. No preamble, no restating.
-- Show code when the code is the answer, describe it when the shape is. Tables
-  for anything enumerable, prose for judgement.
-- **Ground every question in evidence.** Run the greps and counts first; put real numbers and
-  samples in the options.
-- **Offer categories I didn't name** — failure modes I hadn't thought of.
-- **"I don't know what to answer" means the question was badly cut.** Don't re-ask: explain why
-  it is hard, split it into the distinctions that differ, and recommend one.
-- **Write for someone who wasn't here.** Commits, PR bodies, issue comments and rule files are
-  all a teammate sees; reasoning left in chat is lost.
+- Show code when the code is the answer, describe it when the shape is. Tables for anything
+  enumerable, prose for judgement.
+- **"I don't know what to answer" means the question was badly cut.** Explain why it is hard,
+  split it into the distinctions that differ, and recommend one.
+- **Ground questions in evidence**: run the counts first, put real numbers in the options, and
+  offer categories I didn't name.
+- **Write for someone who wasn't there.** Reasoning left only in chat is lost: put it in the
+  commit, the PR body or the issue, including the handoff when work stops unfinished.
 
-## Done and shipped
+## Code and tests
 
-- **In the session, done means the checks pass and the stated acceptance criteria are met.**
-  Neither alone is enough.
-- **Outside it, a change ships when a human has reviewed and approved it.** That gate is mine:
-  never treat it as met, never write it into a goal.
-- **State the in-session condition as a goal** (`/goal <condition>`) on non-trivial work.
-- **Verify the way the stack allows** — run it, render it, call it; `/run` finds the project's
-  launch path. "It compiles" is not verification.
-- **Run `walkthrough` before calling non-trivial work done**, unless there is nothing to decide.
-- **Nothing opens a PR before it has been reviewed outside the context that wrote it.**
-  `review-pr` reviews someone else's.
-- **Finish the whole task.** If part is blocked, finish the rest and say what was left and why.
-  Scaling the work down is my call.
+- **Add no comments.** Say it with a name, a type or a test. A decision the code can't express goes
+  in a decision record; unfinished work goes in an issue. Leave existing comments unless the change
+  makes them wrong; then delete them. Shebangs, tool directives, license headers and a repo's own exemptions are not
+  comments.
+- **Plain syntax over clever.**
+- **Never hand-edit generated, vendored or lock files.** Change the source and regenerate.
+- **Justify a new dependency** against the standard library and what the project already has.
+- **Every fix gets a test that failed first.** Never change a test to make a change pass without
+  saying that the behaviour changed and why.
+- **Run the whole suite before claiming it passes**, and report the counts.
+- **A published contract changes additively.** A breaking change is stated in the PR, with each
+  consumer's migration path.
+- **Record a decision where the agent will load it**, such as a rule scoped to those files: the
+  ruling and why. Do this for a new dependency, a schema change or a choice between real options.
+
+## Worktrees and splitting
+
+- **Non-trivial work starts in one worktree**, off a freshly fetched default branch. Follow-up
+  edits stay in it.
+- **Split into more worktrees, branches or PRs only when I approve.** Propose the split, what goes
+  in each and why, then wait. Sometimes I want several edits in one PR, sometimes strict separation.
+
+## Gates
+
+- **Never commit or push unless asked.** The one exception is a WIP commit on your own branch to
+  set work aside. **Never `git stash`**: every worktree shares the stack.
+- **Never push to the default branch, rewrite pushed history or force past a divergence.**
+- **Check the tree before changing it, and again before anything irreversible.** Changes, commits
+  or branches you didn't make are someone else's: don't revert or build on them; stop and ask.
+- **Never edit a migration that has run anywhere.** Write the next one.
+- **Confirm before every touch of anything with `prod` or `production` as a word in its name.**
+
+## Secrets and data
+
+- **No secret or personal data in any repo**, private repos included. No secret in a commit message,
+  PR, issue or log line either. Redact whole values. Report a
+  committed secret at once: it needs rotating.
+- Source, logs and diagnostics go only to the repo's remote and the project's own tooling. Other
+  destinations are my call; public paste and gist services are never one. **My email is for authorship only.**
+- **Production data never comes to this machine.** Reproduce with synthetic data.
+- Keeping personal data is a decision about purpose and lifetime: say so in the PR.
+- **Get a security review before the PR** when the change touches auth, secrets or crypto, builds a
+  path, command or query from outside input, parses untrusted data, sends data somewhere new, or
+  changes a dependency.
 
 ## Version control
 
-- **Conventional Commits.**
-- **Never commit or push unless asked.** Cutting an `integration/<slug>` branch per `session-hygiene.md` pushes it
-  too; the WIP commit is the remaining exception. **Never push to the default branch.**
-- **Branch `<type>/<slug>`**, issue number first when there is one
-  (`fix/issue-53-device-logs-auto-invoke`). Work from an issue follows the `issues` skill.
-- **One concern per commit.** When the tree spans several, present the split for approval before
-  committing anything.
-- **Never rewrite pushed history** or resolve a divergence by force. Rebase onto the base branch
-  rather than merging it in, after confirming whose commits are whose.
-- **Before a wide refactor or rename, check open PRs for overlapping paths** and say so in the PR
-  body. Don't push WIP to a shared branch. Respect CODEOWNERS.
-- **A refactor changes no behaviour and no test**, one mechanical step per commit, never in the
-  feature's PR. If a test had to change, it wasn't one — say what changed.
-- **Don't edit a generated, vendored or read-only path** (lockfile, vendored tree, build output).
-  Change the source and regenerate.
-- After a PR merges, delete the branch, return to the default branch and pull.
+- **Conventional Commits**, one concern each. Branch `<type>/<slug>`, issue number first. When the
+  tree spans several concerns, show me the commit split for approval before committing.
+- **Check open PRs** for the same work, or overlapping paths, before starting or a wide refactor.
+- **A refactor changes no behaviour and no test**, and stays out of a feature's PR unless I say.
+- **Review outside the context that wrote it** before opening a PR.
 
-## Decisions
+## Subagents
 
-- **Record an architectural decision as a rule that loads itself, not as a document** — a
-  document binds only a session that chooses to read it. Form, scoping and reversal:
-  `rules-authoring.md`.
-- Record when a change **adds a dependency, changes a schema, cuts across layers, or picks
-  between competing approaches** and the losing option was plausible.
-- **Justify a new dependency**: the alternatives, including the standard library and what the
-  project has, and why this one wins. **Upgrading one**: read its changelog for the range and
-  state in the PR what could reach this code.
+- Delegate read-only investigation and independent work without asking; say what went out, why and
+  on which tier.
+  Smallest model for checkable mechanical work, largest for review, debugging and design.
+- A subagent inherits nothing: give it the rules, acceptance criteria and branch. A writer gets its own
+  worktree only if I approved the split; otherwise one writer at a time. Its report is a claim; check what matters against the files.
+- An approved split, once I've asked for commits, merges onto one integration branch and one PR,
+  unless I asked for separate PRs.
 
-## Generated documents
+## Your own tool
 
-A generated document with four or more sections gets a table of contents after the title: anchor
-links matching each heading (lowercase, hyphens for spaces, punctuation stripped), kept current.
+Your knowledge of it lags the installed version: check its help or docs before claiming what it can do.
 
-## Delegating to subagents
+## Documents
 
-- **Delegate** read-only investigation, independent parallel areas, and multi-step work whose
-  exploration detail needn't survive in the main context.
-- **Keep it inline** when the task must interview me, when its context is cheaper to reuse than
-  re-derive, or when it is one trivial step.
-- **Dispatch without asking, but disclose** in one line: what went out, why, and which tier.
-  How to delegate is `session-hygiene.md` §Subagents and fan-out.
-
-## Claude Code itself
-
-- **Your knowledge of Claude Code lags the installed version.** When a capability claim matters,
-  verify in order: `claude --version` and `claude --help`, the `CHANGELOG.md` in
-  `anthropics/claude-code`, then `https://code.claude.com/docs/`. Otherwise call it unverified.
+A generated document with four or more sections gets a linked table of contents after the title.

@@ -6,7 +6,7 @@ description: >
   differs from the repo, what install.sh would change, whether the repo knows about their
   plugins, or wants to sync, reconcile or check drift before installing — even if they never
   say "drift".
-allowed-tools: Bash(./install.sh --dry-run), Bash(./check.sh), Bash(./.claude/skills/config-drift/plugin-state.sh), Bash(git fetch --quiet origin), Bash(git status -sb), AskUserQuestion
+allowed-tools: Bash(./install.sh --dry-run --target all), Bash(./check.sh), Bash(./.claude/skills/config-drift/plugin-state.sh), Bash(git fetch --quiet origin), Bash(git status -sb), AskUserQuestion
 ---
 
 The device and the repo both change on their own. Report where they disagree, then let the user
@@ -17,7 +17,8 @@ decide which side wins. Run every command from the repo root. The device directo
 
 1. `git fetch --quiet origin` and `git status -sb`. A checkout that is behind, off the default
    branch or dirty changes what "the repo" means, so say which of these applies.
-2. `./install.sh --dry-run`. It is the report for everything the bundle owns: files added,
+2. `./install.sh --dry-run --target all`. An `antigravity` or `grok` line counts as drift only
+   when that file already exists on the device. It is the report for everything the bundle owns: files added,
    edited and removed, settings keys, and rules and skills it does not own. If it exits with an
    error, show the error and stop.
 3. `./.claude/skills/config-drift/plugin-state.sh`. The dry run compares only the enabled list,
@@ -68,7 +69,8 @@ Read single keys of `settings.json` with `jq`, never the whole file.
 1. Make the repo edits, then run `./check.sh`. Leave them uncommitted.
 2. If anything needs `./install.sh`, run the dry run again so the plan includes the edits. Show
    every item it will overwrite or remove, including each "Leave", and any branch or dirty state
-   from Collect. Run `./install.sh` only after the user confirms that list.
+   from Collect. Run `./install.sh` only after the user confirms that list, adding `--target` when a copy for
+   another tool is being pushed.
 3. Push for a plugin's install state, after any install, naming each command and getting
    confirmation:
    - Repo enables it and it is not installed: `claude plugin install <id> --json`. If it reports

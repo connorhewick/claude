@@ -48,8 +48,8 @@ Three levels, and every comment declares which it is:
 
 1. `gh pr view <n>` and `gh pr diff <n>`. Read the description and every comment first — the
    acceptance criteria and prior review rounds are there.
-2. Check the diff against `contracts.md` if it touches a published contract, and against
-   `security.md` if it touches the trust boundary.
+2. If it touches a published contract, a migration or the trust boundary, check the diff against
+   the user-level `CLAUDE.md` §Code and tests, and `CLAUDE.md` §Gates and `CLAUDE.md` §Secrets and data.
 3. `/code-review <pr#|branch>` for a fresh-context pass. Its output is input, not the review;
    every finding still has to clear the bar above.
 4. Report findings to me first. Post inline with `--comment` only when I say so.
