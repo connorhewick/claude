@@ -21,7 +21,7 @@ failures=0
 fail() { printf 'FAIL %s\n' "$*"; failures=$((failures + 1)); }
 rel() { printf '%s' "${1#"$here/"}"; }
 
-documents=("$here/README.md" "$here/CLAUDE.md" "$rules_dir/"*.md "$skills_dir/"*/SKILL.md "$here/.claude/skills/"*/SKILL.md)
+documents=("$here/README.md" "$here/CLAUDE.md" "$here/USAGE.md" "$rules_dir/"*.md "$skills_dir/"*/SKILL.md "$here/.claude/skills/"*/SKILL.md)
 
 # A document as one line, so a reference wrapped across two lines is still one match.
 flatten() { tr '\n' ' ' < "$1" | tr -s ' '; }

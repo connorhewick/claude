@@ -2,16 +2,18 @@
 
 Portable Claude Code defaults: one always-on `CLAUDE.md`, skills for the
 procedures, and the user-settings keys every device should share (plugins, model preferences,
-UI, the status line, hooks, permission rules). Stack-agnostic — nothing names a language or framework. Installing for Claude
+UI, the status line, hooks, permission rules). The rules and skills are stack-agnostic; the one
+language-specific setting is the `swift-lsp` plugin. Installing for Claude
 Code needs `jq`: `/usr/bin/jq` on macOS 26, preinstalled in the Claude Code cloud image,
 `brew install jq` elsewhere.
 
 **Read this before installing.** The `claude` target enables the third-party plugins listed in
 `claude-settings/settings.json` and turns on auto-update for their marketplaces, so their new code
-runs on your machine without review.
+runs on your machine without review. It also adds [permission rules](#permission-rules).
 
 - [Install](#install)
-- [Reviewing code](#reviewing-code)
+- [Permission rules](#permission-rules)
+- [Usage guide](USAGE.md)
 - [Layout](#layout)
 - [Ownership](#ownership)
 
@@ -71,6 +73,16 @@ It also prints the measured always-on budget and the slash commands the bundle n
 **new** session: `/context` to confirm what loaded, `/doctor` to check the setup. A running
 session does not pick up changed configuration.
 
+### Permission rules
+
+| Rule | Commands |
+|---|---|
+| deny | `git stash` |
+| ask | force pushes, and `git push origin main` or `master` |
+
+They are a guardrail, not a boundary. `git push -u origin main`, `git push origin HEAD:main`, a
+trailing `-f` and `git -C <dir> push` run without the rule asking.
+
 ### Other tools
 
 `claude-rules/global-rules.md` names no tool's commands, so the other targets install it alone. They
@@ -83,66 +95,6 @@ overwritten, so edit the source here, not the copy.
   one is untested. Confirm what loaded with `grok inspect`.
 - **Cursor**: it has no global rules file. Paste the rules into User Rules.
 
-## Reviewing code
-
-Which review tool to run, and when. The plugins named here are the ones
-`claude-settings/settings.json` enables.
-
-Two rules apply to both playbooks:
-
-- **Review in a fresh context.** `/clear` or start a new session first. The session that wrote the
-  code is the worst judge of it.
-- **A finding is a claim.** Check it against the code before acting on it or posting it.
-
-### Reviewing my own work
-
-Already running while you write: `ponytail` (keeps the change small) and `security-guidance`
-(flags security problems in the code Claude writes). Neither replaces the steps below.
-
-1. **Clean up (optional):** `/simplify`. It edits code, so it goes before the review.
-2. **Review:** in a fresh context, `/code-review high`.
-3. **Security:** `/security-review` when the change meets the security review trigger in
-   `global-rules.md` §Secrets and data.
-4. **Fix, then re-run** the step that found the problem.
-5. **Open the PR.**
-
-Add these when the change calls for it:
-
-| When | Run |
-|---|---|
-| Large or risky change | `/code-review ultra` (cloud, billed) |
-| Want every finding proven by running it | `/pstack:interrogate` |
-| Built from an issue or spec | `/mattpocock-skills:code-review origin/main`: checks against the spec and the repo's standards. Sees committed work only. Run `/mattpocock-skills:setup-matt-pocock-skills` once per repo first |
-| New tests, error handling or types | `/pr-review-toolkit:review-pr tests errors types`. Run it before committing, because it reads `git diff`. Name the aspects: the default also runs a simplifier that edits code |
-| A second opinion, including what to delete | `/ponytail:ponytail-review` |
-| The thing to review is a design document | `/egm:egm-review` |
-
-### Reviewing others' PRs
-
-**Do not run code from a fork or an author you don't trust.** Tests, build scripts and
-`/pstack:interrogate` all execute it on your machine. Do not start a session inside a checkout of
-it either, because the branch's own `CLAUDE.md` and project settings would apply to that session.
-Review it from your default branch with `gh`.
-
-1. **In a fresh session**, from a clean clone on the default branch: `/review-pr <n>`.
-2. **Pick the findings** to post. The skill saves them as a pending review.
-3. **Submit** that review on the PR page. Nobody else sees it until you do.
-
-Plugins for others' PRs:
-
-| Plugin | When | How |
-|---|---|---|
-| `pr-review-toolkit` | The diff changes error handling, risky logic or types | Nothing to do: `/review-pr` runs its specialists. Never `code-simplifier`, which edits code |
-| `claude-security` | Security-sensitive diff (same trigger as above), **trusted authors only** | It scans the checked-out branch. Run `gh pr checkout <n>`, start a new session, then `/claude-security:claude-security scan my branch --base origin/<base branch>` |
-| `pstack` | The code is unfamiliar | `/pstack:how` explains it |
-| `pstack` | You want findings proven by a run, **trusted authors only** | Run `gh pr checkout <n>`, start a new session, then `/pstack:interrogate`. It runs the PR's code |
-| `egm` | The PR is a design document | Save it with `git show '<sha>:<path>'` to a file outside the repo, then give `/egm:egm-review` that path |
-
-The `mattpocock-skills`, `ponytail` and `caveman` reviews are left out here, because they mostly
-repeat what `/review-pr` and `/code-review` do.
-
-`/pr-review-toolkit:review-pr` is a different skill from `/review-pr`: it reviews your local diff.
-
 ## Layout
 
 | Path | Tier | Loads |
@@ -151,6 +103,7 @@ repeat what `/review-pr` and `/code-review` do.
 | `claude-skills/review-pr` | on demand | "review PR #n" |
 | `claude-skills/issues` | on demand | "work on #n", "is this ready", "file an issue" |
 | `claude-skills/delete-comments` | on demand | "delete comments in <path>"; installs a per-repo comment ratchet |
+| [USAGE.md](USAGE.md) | not installed | what to run for each engineering task |
 | `claude-settings/settings.json` | user settings | merged into `~/.claude/settings.json` by key; `permissions` entries are added |
 | `claude-settings/statusline.sh` | user settings | installed as `~/.claude/statuslines/statusline.sh` |
 | `claude-hooks/check-worktree-location.sh` | hook | around `Bash` and `EnterWorktree`; installed into `~/.claude/hooks/` |
@@ -172,7 +125,7 @@ say something, this table decides which does.
 | Every rule an agent follows in any session | `claude-rules/global-rules.md` |
 | Sorting existing comments; the per-repo comment ratchet and its exemptions | `claude-skills/delete-comments` |
 | Issue readiness; picking up, filing and cross-referencing; labels; assignment | `claude-skills/issues` |
-| Which review tool to run, and when | this file, under Reviewing code |
+| Which command to run for a task, and which review tool when | [USAGE.md](USAGE.md) |
 | Severity bar for someone else's PR | `claude-skills/review-pr` |
 | Which worktree locations are reported | `claude-hooks/check-worktree-location.sh` |
 | Reconciling device drift from this repo | `.claude/skills/config-drift` |

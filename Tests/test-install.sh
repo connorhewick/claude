@@ -156,7 +156,7 @@ omits 'allow-canary'
 reports 'settings.json: added permissions.deny Bash(git stash*)'
 ! grep -q canary "$tmp/jq-arguments" || fail "device settings passed on a command line"
 
-bundle="$tmp/bundle"; mkdir "$bundle"; cp -R "$here/check.sh" "$here/install.sh" "$here/README.md" "$here/CLAUDE.md" "$here/.claude" "$here/Tests" "$here"/claude-* "$bundle/"
+bundle="$tmp/bundle"; mkdir "$bundle"; cp -R "$here/check.sh" "$here/install.sh" "$here/README.md" "$here/CLAUDE.md" "$here/.claude" "$here/Tests" "$here/USAGE.md" "$here"/claude-* "$bundle/"
 set_bundle() { jq "$1" "$here/claude-settings/settings.json" > "$bundle/claude-settings/settings.json"; }
 for bad in '.permissions.deny = [1]' '.permissions.deny = "x"' '.permissions = []' '.permissions.allow = []'; do
   set_bundle "$bad"
