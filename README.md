@@ -145,7 +145,7 @@ repeat what `/review-pr` and `/code-review` do.
 |---|---|---|
 | `claude-rules/global-rules.md` | always-on | every session, installed as `~/.claude/CLAUDE.md` or the other tool's equivalent |
 | `claude-skills/review-pr` | on demand | "review PR #n" |
-| `claude-skills/issues` | on demand | "work on #n", "file an issue" |
+| `claude-skills/issues` | on demand | "work on #n", "is this ready", "file an issue" |
 | `claude-skills/delete-comments` | on demand | "delete comments in <path>"; installs a per-repo comment ratchet |
 | `claude-settings/settings.json` | user settings | merged into `~/.claude/settings.json` by key; `permissions` entries are added |
 | `claude-settings/statusline.sh` | user settings | installed as `~/.claude/statuslines/statusline.sh` |
@@ -167,7 +167,7 @@ say something, this table decides which does.
 |---|---|
 | Every rule an agent follows in any session | `claude-rules/global-rules.md` |
 | Sorting existing comments; the per-repo comment ratchet and its exemptions | `claude-skills/delete-comments` |
-| Picking up, filing and cross-referencing issues; labels; assignment | `claude-skills/issues` |
+| Issue readiness; picking up, filing and cross-referencing; labels; assignment | `claude-skills/issues` |
 | Which review tool to run, and when | this file, under Reviewing code |
 | Severity bar for someone else's PR | `claude-skills/review-pr` |
 | Which worktree locations are reported | `claude-hooks/check-worktree-location.sh` |
