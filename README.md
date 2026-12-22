@@ -6,6 +6,10 @@ UI, the status line, hooks, permission rules). Stack-agnostic — nothing names 
 Code needs `jq`: `/usr/bin/jq` on macOS 26, preinstalled in the Claude Code cloud image,
 `brew install jq` elsewhere.
 
+**Read this before installing.** The `claude` target enables the third-party plugins listed in
+`claude-settings/settings.json` and turns on auto-update for their marketplaces, so their new code
+runs on your machine without review.
+
 - [Install](#install)
 - [Reviewing code](#reviewing-code)
 - [Layout](#layout)
