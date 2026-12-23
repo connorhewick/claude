@@ -104,7 +104,8 @@ fetch it, review it against the default branch, and skip the PR steps and postin
 ## Posting
 
 Post only the findings I pick, and only when I say so. Write each comment in plain, complete
-sentences.
+sentences. A PR you opened also gets the review record in `CLAUDE.md` §Version control, which does
+not wait for a pick or a go-ahead.
 
 1. Check that `headRefOid` still equals the reviewed head. If it moved, review the new commits
    first.

@@ -101,7 +101,7 @@ Two rules apply to every review here and below:
 3. **Security:** `/security-review` when the change meets the security review trigger in
    `global-rules.md` §Secrets and data.
 4. **Fix, then re-run** the step that found the problem.
-5. **Open the PR.**
+5. **Open the PR.** It carries the review record: `global-rules.md` §Version control.
 
 Add these when the change calls for it:
 
