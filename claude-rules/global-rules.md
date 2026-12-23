@@ -115,8 +115,8 @@ contract release, or "No contract change".
   PR, issue or log line either. Redact whole values. Report a
   committed secret at once: it needs rotating.
 - **In a public repo an unfixed security finding comes to me**, and goes into a commit, PR or issue
-  only if I say so. It is unfixed until the fix is on the default branch and in any release. A review
-  record says only that one is withheld.
+  only if I say so. It is unfixed until the fix is on the default branch and, where the repo cuts
+  releases, released. A review record says only that one is withheld.
 - Source, logs and diagnostics go only to the repo's remote and the project's own tooling. Other
   destinations are my call; public paste and gist services are never one. **My email is for authorship only.**
 - **Production data never comes to this machine.** Reproduce with synthetic data.
