@@ -114,6 +114,9 @@ contract release, or "No contract change".
 - **No secret or personal data in any repo**, private repos included. No secret in a commit message,
   PR, issue or log line either. Redact whole values. Report a
   committed secret at once: it needs rotating.
+- **In a public repo an unfixed security finding comes to me**, and goes into a commit, PR or issue
+  only if I say so. It is unfixed until the fix is on the default branch and, where the repo cuts
+  releases, released. A review record says only that one is withheld.
 - Source, logs and diagnostics go only to the repo's remote and the project's own tooling. Other
   destinations are my call; public paste and gist services are never one. **My email is for authorship only.**
 - **Production data never comes to this machine.** Reproduce with synthetic data.
@@ -130,6 +133,15 @@ contract release, or "No contract change".
   resume your own open PR that matches the task.
 - **A refactor changes no behaviour and no test**, and stays out of a feature's PR unless I say.
 - **Review outside the context that wrote it** before opening a PR.
+- **Every PR you open carries a review record**, one comment per review, so a reader can tell what
+  was checked. A review is any pass by a skill or agent that looks for problems; CI is not one. Give
+  what ran (with its model), scope, goal, the commit (the base SHA if uncommitted), and each finding
+  as open, fixed (commit), declined (why) or deferred (issue). Post when the PR opens or the review
+  ends, findings or none, and edit as they resolve. With no review on record, a comment says so until
+  there is one.
+- **A PR description leads with a visual**, unless the change is trivial. A UI change shows a
+  screenshot, before and after when it is subtle; any other change a diagram, table or short diff.
+  If you can't capture or attach one, list the shots still needed.
 
 ## Subagents
 

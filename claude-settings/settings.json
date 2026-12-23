@@ -13,7 +13,8 @@
     "egm@egm": true,
     "pstack@cursor-plugins": true,
     "diagram-design@diagram-design": true,
-    "pr-review-toolkit@anthropic-plugin-directory": true
+    "pr-review-toolkit@anthropic-plugin-directory": true,
+    "cc-plugin-you-should-know@builtin": true
   },
   "extraKnownMarketplaces": {
     "ponytail": {
