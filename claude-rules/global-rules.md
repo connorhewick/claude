@@ -136,6 +136,9 @@ contract release, or "No contract change".
   the review finishes, and edit that comment as findings resolve. Post a review with no findings too.
   If none ran, say so. In a public repo, tell me about an unfixed security finding instead of writing
   it down; the comment says one is withheld.
+- **A PR description leads with a visual, and the prose is a caption.** A UI change shows a
+  screenshot, before and after when it is subtle; any other change a diagram, table or short diff.
+  If you can't capture a screenshot, list the shots still needed.
 
 ## Subagents
 
