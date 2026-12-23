@@ -139,7 +139,7 @@ contract release, or "No contract change".
   as open, fixed (commit), declined (why) or deferred (issue). Post when the PR opens or the review
   ends, findings or none, and edit as they resolve. With no review on record, a comment says so until
   there is one.
-- **A PR description leads with a visual, and the prose is a caption.** A UI change shows a
+- **A PR description leads with a visual**, unless the change is trivial. A UI change shows a
   screenshot, before and after when it is subtle; any other change a diagram, table or short diff.
   If you can't capture or attach one, list the shots still needed.
 
