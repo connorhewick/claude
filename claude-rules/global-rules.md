@@ -130,6 +130,10 @@ contract release, or "No contract change".
   resume your own open PR that matches the task.
 - **A refactor changes no behaviour and no test**, and stays out of a feature's PR unless I say.
 - **Review outside the context that wrote it** before opening a PR.
+- **Every PR carries its review record as comments**, one per review: what ran, on which commit,
+  each finding and its resolution (fixed in which commit, declined why, or deferred to which issue).
+  Post earlier reviews when the PR opens, later ones as they are resolved. Post a review with no
+  findings too. If none ran, say so.
 
 ## Subagents
 
